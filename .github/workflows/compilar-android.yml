@@ -125,6 +125,31 @@ jobs:
           chmod +x gradlew
           ./gradlew --no-daemon assembleDebug
 
+      - name: Verificar integração nativa dentro do APK
+        run: |
+          python3 - <<'PY'
+          import glob, zipfile, sys
+          apks = glob.glob("Play-source/build_android/build/outputs/apk/debug/*.apk")
+          if not apks:
+              sys.exit("ERRO: nenhum APK foi gerado")
+          apk = apks[0]
+          with zipfile.ZipFile(apk) as z:
+              names = set(z.namelist())
+              native = sorted(n for n in names if n.startswith("lib/") and n.endswith("/libPlay.so"))
+              dex = any(n.startswith("classes") and n.endswith(".dex") for n in names)
+              ultimate = "assets/ultimate.html" in names
+              if not native:
+                  sys.exit("ERRO: libPlay.so não foi encontrada no APK")
+              if not dex:
+                  sys.exit("ERRO: arquivos DEX do aplicativo não foram encontrados")
+              if not ultimate:
+                  sys.exit("ERRO: interface ultimate.html não foi incluída")
+              print("OK: biblioteca nativa Play! incluída:", ", ".join(native))
+              print("OK: código Android compilado em DEX")
+              print("OK: interface PlayStation Ultimate incluída")
+              print("APK verificado:", apk)
+          PY
+
       - name: Publicar APK de teste
         uses: actions/upload-artifact@v4
         with:
