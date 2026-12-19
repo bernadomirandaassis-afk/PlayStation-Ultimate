@@ -1,37 +1,46 @@
 # Integração Android do núcleo Play! — etapa 1
 
-## Resultado da inspeção técnica
+## Resultado confirmado no CI
 
-A compilação do workflow `Compilar emulador Play! para Android` terminou com sucesso no run 8. O artefato `Play-emulador-Android-debug` foi publicado (20.830.188 bytes). Isso confirma que o projeto original do Play! compila no ambiente do GitHub Actions; não confirma integração com a interface PlayStation Ultimate nem compatibilidade de jogos.
+No run **50540937114**, o GitHub Actions concluiu com sucesso a compilação Android e publicou o artefato `Play-emulador-Android-debug` (20.832.350 bytes).
 
-## Componentes reais encontrados no Play!
+As verificações registradas nos logs confirmam que o APK contém:
+- `libPlay.so` para ARM64, ARMv7, x86 e x86_64;
+- classes Android compiladas em DEX;
+- a interface `assets/ultimate.html`.
 
-O projeto upstream já contém:
-- `Source/ui_android/java/com/virtualapplications/play/MainActivity.java`: biblioteca/tela inicial e indexação dos jogos.
-- `EmulatorActivity.java`: tela de execução e superfície de vídeo.
-- `NativeInterop.java`: ponte JNI para a biblioteca nativa `libPlay`.
+O workflow também cria uma `UltimateLauncherActivity` que carrega a interface e oferece a ponte JavaScript `AndroidBridge.openNativeLibrary()`, que abre a `MainActivity` original do Play!. O botão “Adicionar jogo” no HTML chama essa ponte quando executado dentro do WebView.
+
+## O que isso comprova — e o que ainda não comprova
+
+**Comprovado:** compilação do APK, empacotamento da biblioteca nativa e da interface, e presença dos componentes Android do Play! no pacote.
+
+**Ainda não comprovado:** instalação e abertura no aparelho do usuário, acionamento real do botão no WebView, inicialização bem-sucedida do núcleo JNI em dispositivo, carregamento de imagem de jogo e execução estável de um jogo. As verificações de CI são estáticas/estruturais; não substituem teste em aparelho.
+
+## Componentes upstream preservados
+
+- `MainActivity.java`: Activity Android principal do Play! e entrada para a biblioteca.
+- `EmulatorActivity.java`: tela de emulação e superfície gráfica.
+- `NativeInterop.java`: ponte JNI que carrega `libPlay`.
 - `VirtualPadView.java`, `VirtualPadButton.java` e `VirtualPadStick.java`: controles virtuais.
-- `build_android/build.gradle`: configuração Android que compila os fontes Java e o núcleo C/C++ via CMake.
+- `build_android/build.gradle`: configuração de compilação Android e CMake.
 
-## Decisão de integração
+## Próximas tarefas — somente motor PS2
 
-Não criar uma segunda implementação JNI nem copiar somente a biblioteca `libPlay`: o núcleo depende da camada Android do próprio Play!, dos recursos, assets, configurações e do ciclo de vida das Activities. A integração mais segura é partir do aplicativo Android upstream como base nativa e adaptar a identidade/tela inicial do PlayStation Ultimate sem quebrar `MainActivity`, `EmulatorActivity` e `NativeInterop`.
+1. Fazer a nova compilação executar também a verificação estática da ligação entre botão Ultimate, launcher, Activities e JNI.
+2. Instalar o APK de teste em um aparelho Android compatível.
+3. Confirmar que o botão abre a biblioteca nativa e que o núcleo inicializa sem falhas.
+4. Testar seleção e carregamento de um jogo de propriedade do usuário, além de vídeo, áudio e controles.
+5. Corrigir problemas encontrados e repetir os testes.
 
-## Próximas tarefas de código
-
-1. Incorporar o projeto Android upstream de forma reproduzível no workflow, fixando uma revisão conhecida.
-2. Adicionar a tela inicial PlayStation Ultimate como Activity Android/WebView e manter a biblioteca/emulação do Play! como destino nativo.
-3. Implementar a ponte do botão “Adicionar jogo” para o seletor Android de documentos e entregar a URI ao fluxo de carregamento já suportado pelo Play!.
-4. Ajustar nome, ícone, tema e permissões; manter os avisos de que a interface não substitui o núcleo.
-5. Compilar o APK personalizado e testar abertura da tela, seleção de ISO e inicialização de um jogo legalmente obtido.
-
-## Situação
+## Situação atual
 
 - [x] Inspecionar o app Android e a ponte JNI upstream.
-- [x] Confirmar compilação upstream no CI.
-- [ ] Criar Activity inicial personalizada.
-- [ ] Conectar seleção de arquivo à biblioteca do Play!.
-- [ ] Gerar APK personalizado.
-- [ ] Testar em aparelho Android real.
+- [x] Compilar o APK com a interface Ultimate e o núcleo nativo Play!.
+- [x] Verificar a presença de bibliotecas nativas para quatro arquiteturas.
+- [x] Implementar a ponte do botão Ultimate para a MainActivity original.
+- [ ] Confirmar a verificação estática de ligação no CI mais recente.
+- [ ] Testar a instalação e execução em aparelho Android real.
+- [ ] Confirmar carregamento e execução estável de jogo.
 
-O jogo Need for Speed: Most Wanted (2005) continua sendo um alvo de teste, não uma compatibilidade confirmada. O repositório não distribui ISO, BIOS ou arquivos comerciais.
+O Need for Speed: Most Wanted (2005) continua fora desta etapa e só será tratado quando o usuário autorizar. O repositório não distribui ISOs, BIOS ou arquivos comerciais.
