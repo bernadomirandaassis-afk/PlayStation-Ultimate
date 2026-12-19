@@ -177,7 +177,11 @@ jobs:
           grep -q 'native void createVirtualMachine' "$BASE/NativeInterop.java"
           grep -q 'NativeInterop.createVirtualMachine()' "$BASE/MainActivity.java"
           grep -q 'NativeInterop.setupGsHandler' "$BASE/EmulatorActivity.java"
-          echo "OK: launcher chama a biblioteca Android original."
+          grep -q 'AndroidBridge.openNativeLibrary' app/src/main/assets/index.html
+          grep -q 'webView.addJavascriptInterface' "$BASE/UltimateLauncherActivity.java"
+          grep -q 'webView.loadUrl("file:///android_asset/ultimate.html")' "$BASE/UltimateLauncherActivity.java"
+          echo "OK: botão da interface chama a ponte Android do launcher."
+          echo "OK: launcher carrega a interface e abre a MainActivity nativa."
           echo "OK: camada Java declara e inicializa o núcleo JNI."
           echo "OK: atividade de emulação conecta a superfície gráfica ao núcleo."
 
