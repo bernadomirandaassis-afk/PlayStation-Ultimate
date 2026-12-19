@@ -1,0 +1,49 @@
+name: Compilar emulador Play! para Android
+
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - ".github/workflows/compilar-android.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  build-android:
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Baixar o projeto PlayStation Ultimate
+        uses: actions/checkout@v4
+
+      - name: Preparar Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: Preparar Android SDK
+        uses: android-actions/setup-android@v3
+
+      - name: Baixar o código oficial do emulador Play!
+        run: |
+          git clone --recurse-submodules --depth 1 https://github.com/jpd002/Play-.git Play-source
+
+      - name: Instalar SDK, NDK e CMake exigidos pelo projeto
+        run: |
+          yes | sdkmanager --licenses
+          sdkmanager "platform-tools" "platforms;android-35" "build-tools;35.0.0" "ndk;29.0.14206865" "cmake;3.31.1"
+
+      - name: Compilar APK de teste
+        working-directory: Play-source/build_android
+        run: |
+          chmod +x gradlew
+          ./gradlew --no-daemon assembleDebug
+
+      - name: Publicar APK de teste
+        uses: actions/upload-artifact@v4
+        with:
+          name: Play-emulador-Android-debug
+          path: Play-source/build_android/build/outputs/apk/debug/*.apk
+          if-no-files-found: error
+          retention-days: 14
