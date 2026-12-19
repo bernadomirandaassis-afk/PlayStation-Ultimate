@@ -185,6 +185,14 @@ jobs:
           grep -q 'Java_com_virtualapplications_play_NativeInterop_setupGsHandler' "$NATIVE"
           grep -q 'Java_com_virtualapplications_play_NativeInterop_resumeVirtualMachine' "$NATIVE"
           grep -q 'Java_com_virtualapplications_play_NativeInterop_pauseVirtualMachine' "$NATIVE"
+          grep -q 'JNI_OnLoad' "$NATIVE"
+          grep -q 'g_virtualMachine->Initialize()' "$NATIVE"
+          grep -q 'g_virtualMachine->CreatePadHandler' "$NATIVE"
+          grep -q 'NativeInterop.setFilesDirPath' "$BASE/MainActivity.java"
+          grep -q 'NativeInterop.setCacheDirPath' "$BASE/MainActivity.java"
+          grep -q 'NativeInterop.setAssetManager' "$BASE/MainActivity.java"
+          grep -q 'NativeInterop.setContentResolver' "$BASE/MainActivity.java"
+          grep -q 'new SurfaceCallback' "$BASE/EmulatorActivity.java"
           grep -q 'AndroidBridge.openNativeLibrary' app/src/main/assets/index.html
           grep -q 'webView.addJavascriptInterface' "$BASE/UltimateLauncherActivity.java"
           grep -q 'webView.loadUrl("file:///android_asset/ultimate.html")' "$BASE/UltimateLauncherActivity.java"
@@ -193,6 +201,8 @@ jobs:
           echo "OK: camada Java declara e inicializa o núcleo JNI."
           echo "OK: atividade de emulação conecta a superfície gráfica ao núcleo."
           echo "OK: CMake inclui NativeInterop.cpp com JNI de criação, boot, vídeo e ciclo de vida."
+          echo "OK: inicialização nativa configura diretórios, assets, resolver, VM e controle."
+          echo "OK: camada gráfica registra callback da superfície Android."
 
       - name: Publicar APK de teste
         uses: actions/upload-artifact@v4
