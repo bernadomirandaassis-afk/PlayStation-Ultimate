@@ -8,9 +8,11 @@ Criar uma interface Android para iniciar jogos de PS2 a partir de cópias legais
 ## Estado atual
 - Repositório e conexão com GitHub configurados.
 - A interface HTML, sozinha, não executa jogos de PlayStation 2.
-- O núcleo de emulação ainda precisa ser integrado e compilado para Android.
+- O núcleo Play! original já foi compilado em CI como APK de teste; ainda não está integrado à interface PlayStation Ultimate.
 - Ainda não existe APK funcional testado.
 - Need for Speed: Most Wanted (2005) ainda não foi executado neste aplicativo.
+
+Relatório técnico da integração: [docs/INTEGRACAO-PS2-ETAPA1.md](docs/INTEGRACAO-PS2-ETAPA1.md).
 
 ## Próximas etapas
 1. Adicionar o projeto Android e organizar os arquivos-fonte.
