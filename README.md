@@ -21,3 +21,7 @@ Criar uma interface Android para iniciar jogos de PS2 a partir de cópias legais
 
 ## Observação
 Este repositório não distribui jogos, imagens ISO ou arquivos BIOS protegidos. O usuário deve utilizar apenas arquivos que tenha direito de usar.
+
+
+## Compilação automática
+O workflow em `.github/workflows/compilar-android.yml` tenta compilar o aplicativo Android do projeto Play! nos servidores do GitHub Actions. O APK só será considerado gerado depois que a execução terminar com sucesso e o artefato for conferido.
