@@ -146,6 +146,40 @@ jobs:
           )
           with open(emulator_java, "w", encoding="utf-8") as f:
               f.write(source)
+
+          # Protege a inicialização gráfica JNI contra chamadas sem VM ou Surface válidas.
+          native_cpp = "Play-source/Source/ui_android/NativeInterop.cpp"
+          with open(native_cpp, encoding="utf-8") as f:
+              source = f.read()
+          needle = """extern "C" JNIEXPORT void JNICALL Java_com_virtualapplications_play_NativeInterop_setupGsHandler(JNIEnv* env, jobject obj, jobject surface)
+{
+	auto nativeWindow = ANativeWindow_fromSurface(env, surface);"""
+          replacement = """extern "C" JNIEXPORT void JNICALL Java_com_virtualapplications_play_NativeInterop_setupGsHandler(JNIEnv* env, jobject obj, jobject surface)
+{
+	if(g_virtualMachine == nullptr)
+	{
+		jclass exceptionClass = env->FindClass("java/lang/IllegalStateException");
+		env->ThrowNew(exceptionClass, "PS2 virtual machine is not initialized before graphics setup.");
+		return;
+	}
+	if(surface == nullptr)
+	{
+		jclass exceptionClass = env->FindClass("java/lang/IllegalArgumentException");
+		env->ThrowNew(exceptionClass, "Android graphics Surface is null.");
+		return;
+	}
+	auto nativeWindow = ANativeWindow_fromSurface(env, surface);
+	if(nativeWindow == nullptr)
+	{
+		jclass exceptionClass = env->FindClass("java/lang/IllegalStateException");
+		env->ThrowNew(exceptionClass, "Could not obtain native window from Android Surface.");
+		return;
+	}"""
+          if needle not in source:
+              raise SystemExit("Não foi possível localizar a entrada exata de setupGsHandler para aplicar a proteção.")
+          source = source.replace(needle, replacement, 1)
+          with open(native_cpp, "w", encoding="utf-8") as f:
+              f.write(source)
           PY
 
       - name: Compilar APK de teste
@@ -212,6 +246,8 @@ jobs:
           grep -q 'Java_com_virtualapplications_play_NativeInterop_createVirtualMachine' "$NATIVE"
           grep -q 'Java_com_virtualapplications_play_NativeInterop_bootDiskImage' "$NATIVE"
           grep -q 'Java_com_virtualapplications_play_NativeInterop_setupGsHandler' "$NATIVE"
+          grep -q 'PS2 virtual machine is not initialized before graphics setup' "$NATIVE"
+          grep -q 'Could not obtain native window from Android Surface' "$NATIVE"
           grep -q 'Java_com_virtualapplications_play_NativeInterop_resumeVirtualMachine' "$NATIVE"
           grep -q 'Java_com_virtualapplications_play_NativeInterop_pauseVirtualMachine' "$NATIVE"
           grep -q 'JNI_OnLoad' "$NATIVE"
