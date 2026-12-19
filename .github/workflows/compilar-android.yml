@@ -166,6 +166,21 @@ jobs:
           echo "Bibliotecas nativas empacotadas:"
           grep 'lib/.*/libPlay.so' /tmp/apk-files.txt
 
+      - name: Verificar ligação entre launcher, biblioteca e JNI
+        run: |
+          set -euo pipefail
+          BASE="Play-source/Source/ui_android/java/com/virtualapplications/play"
+          grep -q 'AndroidBridge' "$BASE/UltimateLauncherActivity.java"
+          grep -q 'openNativeLibrary' "$BASE/UltimateLauncherActivity.java"
+          grep -q 'MainActivity.class' "$BASE/UltimateLauncherActivity.java"
+          grep -q 'System.loadLibrary("Play")' "$BASE/NativeInterop.java"
+          grep -q 'native void createVirtualMachine' "$BASE/NativeInterop.java"
+          grep -q 'NativeInterop.createVirtualMachine()' "$BASE/MainActivity.java"
+          grep -q 'NativeInterop.setupGsHandler' "$BASE/EmulatorActivity.java"
+          echo "OK: launcher chama a biblioteca Android original."
+          echo "OK: camada Java declara e inicializa o núcleo JNI."
+          echo "OK: atividade de emulação conecta a superfície gráfica ao núcleo."
+
       - name: Publicar APK de teste
         uses: actions/upload-artifact@v4
         with:
