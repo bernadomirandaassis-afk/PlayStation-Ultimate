@@ -127,7 +127,7 @@ jobs:
               raise SystemExit("Não foi possível instrumentar a criação da VM PS2.")
           source = source.replace(
               needle,
-              needle + '\n\t\\t\\tLog.i("PlayPS2SmokeTest", "VM_CREATED=" + NativeInterop.isVirtualMachineCreated());",
+              needle + '\n\t\t\tLog.i("PlayPS2SmokeTest", "VM_CREATED=" + NativeInterop.isVirtualMachineCreated());",
               1
           )
           with open(main_java, "w", encoding="utf-8") as f:
@@ -141,7 +141,7 @@ jobs:
               raise SystemExit("Não foi possível instrumentar a superfície gráfica PS2.")
           source = source.replace(
               needle,
-              needle + '\n\t\\t\\tLog.i("PlayPS2SmokeTest", "GS_SURFACE_READY");",
+              needle + '\n\t\t\tLog.i("PlayPS2SmokeTest", "GS_SURFACE_READY");",
               1
           )
           with open(emulator_java, "w", encoding="utf-8") as f:
