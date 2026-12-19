@@ -150,6 +150,22 @@ jobs:
               print("APK verificado:", apk)
           PY
 
+      - name: Verificar integração do núcleo nativo no APK
+        working-directory: Play-source/build_android
+        run: |
+          set -euo pipefail
+          APK="$(find build/outputs/apk/debug -maxdepth 1 -name '*.apk' -print -quit)"
+          test -n "$APK"
+          echo "APK: $APK"
+          unzip -l "$APK" > /tmp/apk-files.txt
+          grep -q 'assets/ultimate.html' /tmp/apk-files.txt
+          grep -q 'lib/arm64-v8a/libPlay.so' /tmp/apk-files.txt
+          grep -q 'lib/armeabi-v7a/libPlay.so' /tmp/apk-files.txt
+          grep -q 'classes.dex' /tmp/apk-files.txt
+          echo "OK: interface Ultimate, classes Android e núcleo libPlay para ARM incluídos."
+          echo "Bibliotecas nativas empacotadas:"
+          grep 'lib/.*/libPlay.so' /tmp/apk-files.txt
+
       - name: Publicar APK de teste
         uses: actions/upload-artifact@v4
         with:
