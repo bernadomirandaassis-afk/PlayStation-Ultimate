@@ -177,6 +177,14 @@ jobs:
           grep -q 'native void createVirtualMachine' "$BASE/NativeInterop.java"
           grep -q 'NativeInterop.createVirtualMachine()' "$BASE/MainActivity.java"
           grep -q 'NativeInterop.setupGsHandler' "$BASE/EmulatorActivity.java"
+          NATIVE="Play-source/Source/ui_android/NativeInterop.cpp"
+          CMAKE="Play-source/Source/ui_android/CMakeLists.txt"
+          grep -q 'NativeInterop.cpp' "$CMAKE"
+          grep -q 'Java_com_virtualapplications_play_NativeInterop_createVirtualMachine' "$NATIVE"
+          grep -q 'Java_com_virtualapplications_play_NativeInterop_bootDiskImage' "$NATIVE"
+          grep -q 'Java_com_virtualapplications_play_NativeInterop_setupGsHandler' "$NATIVE"
+          grep -q 'Java_com_virtualapplications_play_NativeInterop_resumeVirtualMachine' "$NATIVE"
+          grep -q 'Java_com_virtualapplications_play_NativeInterop_pauseVirtualMachine' "$NATIVE"
           grep -q 'AndroidBridge.openNativeLibrary' app/src/main/assets/index.html
           grep -q 'webView.addJavascriptInterface' "$BASE/UltimateLauncherActivity.java"
           grep -q 'webView.loadUrl("file:///android_asset/ultimate.html")' "$BASE/UltimateLauncherActivity.java"
@@ -184,6 +192,7 @@ jobs:
           echo "OK: launcher carrega a interface e abre a MainActivity nativa."
           echo "OK: camada Java declara e inicializa o núcleo JNI."
           echo "OK: atividade de emulação conecta a superfície gráfica ao núcleo."
+          echo "OK: CMake inclui NativeInterop.cpp com JNI de criação, boot, vídeo e ciclo de vida."
 
       - name: Publicar APK de teste
         uses: actions/upload-artifact@v4
