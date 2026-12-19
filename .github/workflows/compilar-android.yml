@@ -12,9 +12,6 @@ permissions:
 jobs:
   build-android:
     runs-on: ubuntu-24.04
-    env:
-      ANDROID_HOME: /usr/local/lib/android/sdk
-      ANDROID_SDK_ROOT: /usr/local/lib/android/sdk
     steps:
       - name: Baixar o projeto PlayStation Ultimate
         env:
@@ -33,18 +30,15 @@ jobs:
           java-version: "17"
 
       - name: Preparar Android SDK
-        run: |
-          echo "$ANDROID_HOME/cmdline-tools/16.0/bin" >> "$GITHUB_PATH"
-          echo "$ANDROID_HOME/platform-tools" >> "$GITHUB_PATH"
-          test -x "$ANDROID_HOME/cmdline-tools/16.0/bin/sdkmanager"
-          yes | "$ANDROID_HOME/cmdline-tools/16.0/bin/sdkmanager" --licenses
+        uses: android-actions/setup-android@v4
+        with:
+          packages: platform-tools
       - name: Baixar o código oficial completo do emulador Play!
         run: git clone --recurse-submodules https://github.com/jpd002/Play-.git Play-source
 
       - name: Instalar SDK, NDK e CMake exigidos pelo projeto
         run: |
-          SDKMANAGER="$ANDROID_HOME/cmdline-tools/16.0/bin/sdkmanager"
-          "$SDKMANAGER" "platform-tools" "platforms;android-35" "build-tools;35.0.0" "ndk;29.0.14206865" "cmake;3.31.1"
+          sdkmanager "platforms;android-35" "build-tools;35.0.0" "ndk;29.0.14206865" "cmake;3.31.1"
 
       - name: Compilar APK de teste
         working-directory: Play-source/build_android
