@@ -17,24 +17,24 @@ button.secondary{background:#ffffff18;border:1px solid #ffffff44}button:disabled
 #chosen{margin-top:12px;color:#bde2ff;font-size:13px;overflow-wrap:anywhere}
 </style></head>
 <body>
-<header><div class="logo">◉ PLAYSTATION ULTIMATE</div><div class="status">INTERFACE • ETAPA INICIAL</div></header>
+<header><div class="logo">◉ PLAYSTATION ULTIMATE</div><div class="status">INTERFACE • NÚCLEO PLAY!</div></header>
 <main>
-<section class="hero"><h1>Seu universo PlayStation</h1><p class="sub">Biblioteca e central de inicialização do projeto. O núcleo de emulação PS2 ainda está em integração.</p>
+<section class="hero"><h1>Seu universo PlayStation</h1><p class="sub">Central PlayStation Ultimate conectada ao aplicativo Android do Play!. Abra a biblioteca nativa para selecionar e iniciar seus jogos.</p>
 <div class="actions"><button id="libraryBtn">Adicionar jogo</button><button class="secondary" id="aboutBtn">Sobre o projeto</button></div>
 <input id="gameFile" type="file" accept=".iso,.chd,.cso,.bin,.cue,.elf">
 <div id="chosen" aria-live="polite">Nenhum arquivo selecionado.</div></section>
 <section class="section"><h2>Plataforma disponível no projeto</h2>
-<div class="tile"><div class="disc"></div><div class="info"><strong>PlayStation 2</strong><small>Alvo de desenvolvimento • núcleo ainda não integrado</small></div><span>PS2</span></div>
+<div class="tile"><div class="disc"></div><div class="info"><strong>PlayStation 2</strong><small>Motor Play! Android • abertura pela biblioteca nativa</small></div><span>PS2</span></div>
 </section>
 <section class="section"><h2>Jogo em destaque</h2>
 <div class="tile"><div class="disc"></div><div class="info"><strong>Need for Speed: Most Wanted (2005)</strong><small>Compatibilidade ainda não testada neste aplicativo. Use somente sua cópia legal.</small></div></div>
 </section>
-<p class="notice">Selecionar um arquivo apenas identifica o arquivo nesta interface. Esta versão ainda não executa jogos. Para emular PS2 será necessário integrar e compilar um núcleo Android nativo.</p>
+<p class="notice">O botão Adicionar jogo abre a biblioteca nativa do Play!, que contém o motor de emulação PS2. A execução depende de compatibilidade do aparelho e de um jogo obtido legalmente.</p>
 <div class="foot">PLAYSTATION ULTIMATE • PROTÓTIPO DE INTERFACE</div>
 </main>
 <script>
 const picker=document.getElementById('gameFile'), chosen=document.getElementById('chosen');
-document.getElementById('libraryBtn').addEventListener('click',()=>picker.click());
-picker.addEventListener('change',()=>{const f=picker.files&&picker.files[0];chosen.textContent=f?'Arquivo selecionado: '+f.name+' ('+Math.round(f.size/1048576)+' MB). Núcleo PS2 ainda não conectado.':'Nenhum arquivo selecionado.'});
-document.getElementById('aboutBtn').addEventListener('click',()=>alert('PlayStation Ultimate\nInterface inicial em desenvolvimento. O emulador PS2 ainda precisa ser integrado e testado.'));
+document.getElementById('libraryBtn').addEventListener('click',()=>{if(window.AndroidBridge&&AndroidBridge.openNativeLibrary){AndroidBridge.openNativeLibrary()}else{picker.click()}});
+picker.addEventListener('change',()=>{const f=picker.files&&picker.files[0];chosen.textContent=f?'Arquivo selecionado: '+f.name+' ('+Math.round(f.size/1048576)+' MB). Para executar, abra a biblioteca nativa do Play!.':'Nenhum arquivo selecionado.'});
+document.getElementById('aboutBtn').addEventListener('click',()=>alert('PlayStation Ultimate\nInterface PlayStation Ultimate conectada ao aplicativo Android do Play!. A compatibilidade dos jogos ainda precisa ser testada.'));
 </script></body></html>
