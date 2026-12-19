@@ -204,6 +204,31 @@ jobs:
           echo "OK: inicialização nativa configura diretórios, assets, resolver, VM e controle."
           echo "OK: camada gráfica registra callback da superfície Android."
 
+      - name: Testar inicialização em emulador Android
+        uses: ReactiveCircus/android-emulator-runner@v2
+        with:
+          api-level: 35
+          arch: x86_64
+          profile: pixel_2
+          disable-animations: true
+          script: |
+            set -euo pipefail
+            APK="Play-source/build_android/build/outputs/apk/debug/Play-debug.apk"
+            adb install -r "$APK"
+            adb shell am force-stop com.virtualapplications.play
+            adb shell am start -n com.virtualapplications.play/.UltimateLauncherActivity
+            sleep 10
+            adb shell am start -n com.virtualapplications.play/.MainActivity
+            sleep 25
+            adb logcat -d -t 6000 > /tmp/playstation-ultimate-logcat.txt
+            if grep -E 'FATAL EXCEPTION|UnsatisfiedLinkError|Fatal signal|SIGSEGV|dlopen failed' /tmp/playstation-ultimate-logcat.txt; then
+              echo "ERRO: falha durante a inicialização Android/JNI."
+              exit 1
+            fi
+            adb shell dumpsys activity activities | grep -E 'mResumedActivity|topResumedActivity' | grep -q 'com.virtualapplications.play'
+            echo "OK: launcher e MainActivity iniciaram no emulador Android."
+            echo "OK: nenhuma falha fatal de Java/JNI/nativa foi detectada no logcat."
+
       - name: Publicar APK de teste
         uses: actions/upload-artifact@v4
         with:
