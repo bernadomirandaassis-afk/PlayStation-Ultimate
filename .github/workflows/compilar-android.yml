@@ -248,17 +248,48 @@ jobs:
             adb install -r "$APK"
             adb shell am force-stop com.virtualapplications.play
             adb shell am start -n com.virtualapplications.play/.UltimateLauncherActivity
-            sleep 10
+            sleep 5
             adb shell am start -n com.virtualapplications.play/.MainActivity
-            sleep 10
-            adb logcat -d -t 6000 > /tmp/playstation-ultimate-logcat.txt
-            grep -q 'PlayPS2SmokeTest.*VM_CREATED=true' /tmp/playstation-ultimate-logcat.txt
+            # Aguarda a inicialização da VM sem depender de um atraso fixo.
+            VM_READY=0
+            for attempt in $(seq 1 60); do
+              adb logcat -d -t 12000 > /tmp/playstation-ultimate-logcat.txt
+              if grep -q 'PlayPS2SmokeTest.*VM_CREATED=true' /tmp/playstation-ultimate-logcat.txt; then
+                VM_READY=1
+                break
+              fi
+              if grep -E 'FATAL EXCEPTION|UnsatisfiedLinkError|Fatal signal|SIGSEGV|dlopen failed' /tmp/playstation-ultimate-logcat.txt; then
+                echo "ERRO: falha fatal antes da confirmação da VM."
+                cat /tmp/playstation-ultimate-logcat.txt
+                exit 1
+              fi
+              sleep 2
+            done
+            if [ "$VM_READY" -ne 1 ]; then
+              echo "ERRO: a VM PS2 não confirmou a inicialização em até 120 segundos."
+              adb logcat -d -t 12000 > /tmp/playstation-ultimate-logcat.txt
+              cat /tmp/playstation-ultimate-logcat.txt
+              exit 1
+            fi
             adb shell am start -n com.virtualapplications.play/.EmulatorActivity
-            sleep 15
-            adb logcat -d -t 8000 > /tmp/playstation-ultimate-logcat.txt
-            grep -q 'PlayPS2SmokeTest.*GS_SURFACE_READY' /tmp/playstation-ultimate-logcat.txt
-            if grep -E 'FATAL EXCEPTION|UnsatisfiedLinkError|Fatal signal|SIGSEGV|dlopen failed' /tmp/playstation-ultimate-logcat.txt; then
-              echo "ERRO: falha durante a inicialização Android/JNI/gráfica."
+            GS_READY=0
+            for attempt in $(seq 1 30); do
+              adb logcat -d -t 16000 > /tmp/playstation-ultimate-logcat.txt
+              if grep -q 'PlayPS2SmokeTest.*GS_SURFACE_READY' /tmp/playstation-ultimate-logcat.txt; then
+                GS_READY=1
+                break
+              fi
+              if grep -E 'FATAL EXCEPTION|UnsatisfiedLinkError|Fatal signal|SIGSEGV|dlopen failed' /tmp/playstation-ultimate-logcat.txt; then
+                echo "ERRO: falha fatal ao inicializar a superfície gráfica."
+                cat /tmp/playstation-ultimate-logcat.txt
+                exit 1
+              fi
+              sleep 2
+            done
+            if [ "$GS_READY" -ne 1 ]; then
+              echo "ERRO: a superfície gráfica GS não confirmou inicialização em até 60 segundos."
+              adb logcat -d -t 16000 > /tmp/playstation-ultimate-logcat.txt
+              cat /tmp/playstation-ultimate-logcat.txt
               exit 1
             fi
             adb shell dumpsys activity activities | grep -E 'mResumedActivity|topResumedActivity' | grep -q 'com.virtualapplications.play'
