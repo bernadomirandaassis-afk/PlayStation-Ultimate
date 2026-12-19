@@ -198,7 +198,7 @@ jobs:
       - name: Verificar ligação entre launcher, biblioteca e JNI
         run: |
           set -euo pipefail
-          BASE="Play-source/Source/ui_android/java/com/virtualapplications/play"
+          BASE="../Source/ui_android/java/com/virtualapplications/play"
           grep -q 'AndroidBridge' "$BASE/UltimateLauncherActivity.java"
           grep -q 'openNativeLibrary' "$BASE/UltimateLauncherActivity.java"
           grep -q 'MainActivity.class' "$BASE/UltimateLauncherActivity.java"
@@ -206,8 +206,8 @@ jobs:
           grep -q 'native void createVirtualMachine' "$BASE/NativeInterop.java"
           grep -q 'NativeInterop.createVirtualMachine()' "$BASE/MainActivity.java"
           grep -q 'NativeInterop.setupGsHandler' "$BASE/EmulatorActivity.java"
-          NATIVE="Play-source/Source/ui_android/NativeInterop.cpp"
-          CMAKE="Play-source/Source/ui_android/CMakeLists.txt"
+          NATIVE="../Source/ui_android/NativeInterop.cpp"
+          CMAKE="../Source/ui_android/CMakeLists.txt"
           grep -q 'NativeInterop.cpp' "$CMAKE"
           grep -q 'Java_com_virtualapplications_play_NativeInterop_createVirtualMachine' "$NATIVE"
           grep -q 'Java_com_virtualapplications_play_NativeInterop_bootDiskImage' "$NATIVE"
@@ -222,7 +222,7 @@ jobs:
           grep -q 'NativeInterop.setAssetManager' "$BASE/MainActivity.java"
           grep -q 'NativeInterop.setContentResolver' "$BASE/MainActivity.java"
           grep -q 'new SurfaceCallback' "$BASE/EmulatorActivity.java"
-          grep -q 'AndroidBridge.openNativeLibrary' app/src/main/assets/index.html
+          grep -q 'AndroidBridge.openNativeLibrary' ../../app/src/main/assets/index.html
           grep -q 'webView.addJavascriptInterface' "$BASE/UltimateLauncherActivity.java"
           grep -q 'webView.loadUrl("file:///android_asset/ultimate.html")' "$BASE/UltimateLauncherActivity.java"
           echo "OK: botão da interface chama a ponte Android do launcher."
