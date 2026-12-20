@@ -15,8 +15,9 @@ public final class BasicVirusScanner {
     public enum Result { CLEAN, DETECTED, ERROR }
 
     private static final byte[] SIGNATURE =
-        "X5O!P%@AP[4\\\\PZX54(P^)7CC)7}$EICAR-STANDARD-ANTIVIRUS-TEST-FILE!$H+H*"
+        "X5O!P%@AP[4\\PZX54(P^)7CC)7}$EICAR-STANDARD-ANTIVIRUS-TEST-FILE!$H+H*"
             .getBytes(StandardCharsets.US_ASCII);
+    private static final int[] PREFIX = buildPrefixTable();
 
     private BasicVirusScanner() {}
 
@@ -33,7 +34,7 @@ public final class BasicVirusScanner {
                 for (int i = 0; i < count; i++) {
                     byte value = buffer[i];
                     while (matched > 0 && value != SIGNATURE[matched]) {
-                        matched = prefixLength(matched - 1);
+                        matched = PREFIX[matched - 1];
                     }
                     if (value == SIGNATURE[matched]) {
                         matched++;
@@ -47,19 +48,16 @@ public final class BasicVirusScanner {
         }
     }
 
-    private static int prefixLength(int length) {
-        while (length > 0) {
-            int candidate = length - 1;
-            boolean same = true;
-            for (int i = 0; i < candidate; i++) {
-                if (SIGNATURE[i] != SIGNATURE[length - candidate + i]) {
-                    same = false;
-                    break;
-                }
+    private static int[] buildPrefixTable() {
+        int[] prefix = new int[SIGNATURE.length];
+        int matched = 0;
+        for (int i = 1; i < SIGNATURE.length; i++) {
+            while (matched > 0 && SIGNATURE[i] != SIGNATURE[matched]) {
+                matched = prefix[matched - 1];
             }
-            if (same) return candidate;
-            length = candidate;
+            if (SIGNATURE[i] == SIGNATURE[matched]) matched++;
+            prefix[i] = matched;
         }
-        return 0;
+        return prefix;
     }
 }
