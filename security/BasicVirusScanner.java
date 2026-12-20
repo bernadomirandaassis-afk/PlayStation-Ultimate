@@ -45,6 +45,7 @@ public final class BasicVirusScanner {
         if (resolver == null || uri == null) return new ScanReport(Result.ERROR, 0L, null);
         long total = 0L;
         int matched = 0;
+        boolean threatDetected = false;
         final MessageDigest digest;
         try {
             digest = MessageDigest.getInstance("SHA-256");
@@ -65,12 +66,16 @@ public final class BasicVirusScanner {
                     byte value = buffer[i];
                     while (matched > 0 && value != EICAR[matched]) matched = PREFIX[matched - 1];
                     if (value == EICAR[matched] && ++matched == EICAR.length) {
-                        Log.w(TAG, "Assinatura de teste EICAR detectada.");
-                        return new ScanReport(Result.DETECTED, total, toHex(digest.digest()));
+                        threatDetected = true;
+                        matched = PREFIX[matched - 1];
                     }
                 }
             }
-            return new ScanReport(Result.CLEAN, total, toHex(digest.digest()));
+            if (threatDetected) {
+                Log.w(TAG, "Assinatura de teste EICAR detectada.");
+            }
+            return new ScanReport(threatDetected ? Result.DETECTED : Result.CLEAN,
+                    total, toHex(digest.digest()));
         } catch (IOException | SecurityException error) {
             Log.e(TAG, "Falha ao inspecionar arquivo; bloqueio preventivo.", error);
             return new ScanReport(Result.ERROR, total, null);
