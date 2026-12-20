@@ -41,8 +41,47 @@ for attempt in $(seq 1 60); do
 done
 [[ "$BOOTED" -eq 1 ]] || fail "Android virtual não concluiu a inicialização em 120 segundos."
 
+echo "Aguardando o gerenciador de pacotes do Android..."
+PACKAGE_READY=0
+for attempt in $(seq 1 30); do
+  if adb shell cmd package list packages >/dev/null 2>&1; then
+    PACKAGE_READY=1
+    break
+  fi
+  echo "Gerenciador de pacotes ainda indisponível ($attempt/30)..."
+  sleep 3
+done
+[[ "$PACKAGE_READY" -eq 1 ]] || fail "O serviço de pacotes do Android virtual não ficou disponível."
+
 echo "Instalando APK: $APK"
-timeout 90 adb install -r "$APK" || fail "Falha ao instalar o APK."
+INSTALL_OK=0
+for attempt in 1 2 3; do
+  echo "Tentativa de instalação $attempt/3..."
+  # --no-streaming evita o caminho de instalação por fluxo ADB, que pode
+  # falhar com Broken pipe em emuladores instáveis.
+  if timeout 120 adb install --no-streaming -r "$APK"; then
+    INSTALL_OK=1
+    break
+  fi
+  if [[ "$attempt" -lt 3 ]]; then
+    echo "Instalação falhou; verificando novamente o Android virtual..."
+    adb reconnect offline || true
+    sleep $((attempt * 10))
+    if ! adb shell cmd package list packages >/dev/null 2>&1; then
+      echo "Serviço de pacotes indisponível; reiniciando o Android virtual..."
+      adb reboot || true
+      timeout 90 adb wait-for-device || true
+      for boot_attempt in $(seq 1 60); do
+        if [[ "$(adb shell getprop sys.boot_completed 2>/dev/null | tr -d '\\r')" == "1" ]] &&
+           adb shell cmd package list packages >/dev/null 2>&1; then
+          break
+        fi
+        sleep 3
+      done
+    fi
+  fi
+done
+[[ "$INSTALL_OK" -eq 1 ]] || fail "Falha ao instalar o APK após 3 tentativas."
 adb logcat -c
 adb shell am force-stop com.virtualapplications.play
 echo "Abrindo a interface PlayStation Ultimate..."
