@@ -2,60 +2,93 @@ package com.virtualapplications.play;
 
 import android.content.ContentResolver;
 import android.net.Uri;
-
+import android.util.Log;
 import java.io.IOException;
 import java.io.InputStream;
-import java.nio.charset.StandardCharsets;
+import java.security.MessageDigest;
+import java.security.NoSuchAlgorithmException;
+import java.util.Locale;
 
 /**
- * Lightweight in-app file check. This is NOT a full antivirus engine:
- * it detects the standard EICAR test signature in files being indexed.
+ * Streaming inspection for imported game images.
+ * EICAR is a test signature only; this is not a complete antivirus engine.
  */
 public final class BasicVirusScanner {
-    public enum Result { CLEAN, DETECTED, ERROR }
-
-    private static final byte[] SIGNATURE =
+    private static final String TAG = "UltimateFileScanner";
+    private static final long MAX_SCAN_BYTES = 64L * 1024L * 1024L * 1024L;
+    private static final byte[] EICAR =
         "X5O!P%@AP[4\\PZX54(P^)7CC)7}$EICAR-STANDARD-ANTIVIRUS-TEST-FILE!$H+H*"
-            .getBytes(StandardCharsets.US_ASCII);
+            .getBytes(java.nio.charset.StandardCharsets.US_ASCII);
     private static final int[] PREFIX = buildPrefixTable();
+
+    public enum Result { CLEAN, DETECTED, ERROR, TOO_LARGE }
+
+    public static final class ScanReport {
+        public final Result result;
+        public final long bytesScanned;
+        public final String sha256;
+        private ScanReport(Result result, long bytesScanned, String sha256) {
+            this.result = result;
+            this.bytesScanned = bytesScanned;
+            this.sha256 = sha256;
+        }
+    }
 
     private BasicVirusScanner() {}
 
     public static Result scan(ContentResolver resolver, Uri uri) {
-        if (resolver == null || uri == null) return Result.ERROR;
+        return scanDetailed(resolver, uri).result;
+    }
 
+    /** Streams large files; read errors and oversized inputs are never clean. */
+    public static ScanReport scanDetailed(ContentResolver resolver, Uri uri) {
+        if (resolver == null || uri == null) return new ScanReport(Result.ERROR, 0L, null);
+        long total = 0L;
         int matched = 0;
-        try (InputStream input = resolver.openInputStream(uri)) {
-            if (input == null) return Result.ERROR;
+        final MessageDigest digest;
+        try {
+            digest = MessageDigest.getInstance("SHA-256");
+        } catch (NoSuchAlgorithmException error) {
+            return new ScanReport(Result.ERROR, 0L, null);
+        }
 
-            byte[] buffer = new byte[8192];
+        try (InputStream input = resolver.openInputStream(uri)) {
+            if (input == null) return new ScanReport(Result.ERROR, 0L, null);
+            byte[] buffer = new byte[64 * 1024];
             int count;
             while ((count = input.read(buffer)) != -1) {
+                if (count == 0) continue;
+                total += count;
+                if (total > MAX_SCAN_BYTES) return new ScanReport(Result.TOO_LARGE, total, null);
+                digest.update(buffer, 0, count);
                 for (int i = 0; i < count; i++) {
                     byte value = buffer[i];
-                    while (matched > 0 && value != SIGNATURE[matched]) {
-                        matched = PREFIX[matched - 1];
-                    }
-                    if (value == SIGNATURE[matched]) {
-                        matched++;
-                        if (matched == SIGNATURE.length) return Result.DETECTED;
+                    while (matched > 0 && value != EICAR[matched]) matched = PREFIX[matched - 1];
+                    if (value == EICAR[matched] && ++matched == EICAR.length) {
+                        Log.w(TAG, "Assinatura de teste EICAR detectada.");
+                        return new ScanReport(Result.DETECTED, total, toHex(digest.digest()));
                     }
                 }
             }
-            return Result.CLEAN;
-        } catch (IOException | SecurityException exception) {
-            return Result.ERROR;
+            return new ScanReport(Result.CLEAN, total, toHex(digest.digest()));
+        } catch (IOException | SecurityException error) {
+            Log.e(TAG, "Falha ao inspecionar arquivo; bloqueio preventivo.", error);
+            return new ScanReport(Result.ERROR, total, null);
         }
     }
 
+    private static String toHex(byte[] bytes) {
+        StringBuilder out = new StringBuilder(bytes.length * 2);
+        for (byte value : bytes) out.append(String.format(Locale.ROOT, "%02x", value & 0xff));
+        return out.toString();
+    }
+
     private static int[] buildPrefixTable() {
-        int[] prefix = new int[SIGNATURE.length];
+        int[] prefix = new int[EICAR.length];
         int matched = 0;
-        for (int i = 1; i < SIGNATURE.length; i++) {
-            while (matched > 0 && SIGNATURE[i] != SIGNATURE[matched]) {
-                matched = prefix[matched - 1];
-            }
-            if (SIGNATURE[i] == SIGNATURE[matched]) matched++;
+        for (int i = 1; i < EICAR.length; i++) {
+            while (matched > 0 && EICAR[i] != EICAR[matched]) matched = prefix[matched - 1];
+            if (EICAR[i] == EICAR[matched]) matched++;
             prefix[i] = matched;
         }
         return prefix;
