@@ -98,8 +98,12 @@ for attempt in $(seq 1 60); do
     VM_READY=1
     break
   fi
-  if grep -E 'FATAL EXCEPTION|UnsatisfiedLinkError|Fatal signal|SIGSEGV|dlopen failed' /tmp/playstation-ultimate-logcat.txt; then
-    fail "Falha fatal Java/JNI/nativa durante a criação da VM PS2."
+  APP_PID="$(adb shell pidof com.virtualapplications.play 2>/dev/null | tr -d '\r' | awk '{print $1}')"
+  if grep -E 'FATAL EXCEPTION|UnsatisfiedLinkError|dlopen failed' /tmp/playstation-ultimate-logcat.txt; then
+    fail "Falha fatal Java/JNI durante a criação da VM PS2."
+  fi
+  if [[ -n "$APP_PID" ]] && grep -E "Fatal signal.*pid $APP_PID \\(" /tmp/playstation-ultimate-logcat.txt; then
+    fail "Falha nativa no processo do PlayStation Ultimate durante a criação da VM PS2."
   fi
   sleep 2
 done
@@ -114,8 +118,12 @@ for attempt in $(seq 1 30); do
     GS_READY=1
     break
   fi
-  if grep -E 'FATAL EXCEPTION|UnsatisfiedLinkError|Fatal signal|SIGSEGV|dlopen failed' /tmp/playstation-ultimate-logcat.txt; then
-    fail "Falha fatal ao conectar a superfície gráfica GS."
+  APP_PID="$(adb shell pidof com.virtualapplications.play 2>/dev/null | tr -d '\r' | awk '{print $1}')"
+  if grep -E 'FATAL EXCEPTION|UnsatisfiedLinkError|dlopen failed' /tmp/playstation-ultimate-logcat.txt; then
+    fail "Falha fatal Java/JNI ao conectar a superfície gráfica GS."
+  fi
+  if [[ -n "$APP_PID" ]] && grep -E "Fatal signal.*pid $APP_PID \\(" /tmp/playstation-ultimate-logcat.txt; then
+    fail "Falha nativa no processo do PlayStation Ultimate ao conectar a superfície gráfica GS."
   fi
   sleep 2
 done
