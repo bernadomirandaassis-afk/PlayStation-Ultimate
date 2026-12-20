@@ -45,6 +45,7 @@ jobs:
           mkdir -p Play-source/build_android/src/main/assets
           mkdir -p Play-source/Source/ui_android/java/com/virtualapplications/play
           cp app/src/main/assets/index.html Play-source/build_android/src/main/assets/ultimate.html
+          cp security/BasicVirusScanner.java Play-source/Source/ui_android/java/com/virtualapplications/play/BasicVirusScanner.java
           cat > Play-source/Source/ui_android/java/com/virtualapplications/play/UltimateLauncherActivity.java <<'EOF'
           package com.virtualapplications.play;
 
@@ -122,6 +123,24 @@ jobs:
           main_java = "Play-source/Source/ui_android/java/com/virtualapplications/play/MainActivity.java"
           with open(main_java, encoding="utf-8") as f:
               source = f.read()
+          scan_needle = "String docUriString = fileDoc.getUri().toString();"
+          scan_replacement = """BasicVirusScanner.Result scanResult = BasicVirusScanner.scan(getContentResolver(), fileDoc.getUri());
+          if(scanResult != BasicVirusScanner.Result.CLEAN)
+          {
+              Log.e(Constants.TAG, "Proteção básica: arquivo bloqueado da biblioteca. Resultado: " + scanResult);
+              runOnUiThread(() -> Toast.makeText(MainActivity.this,
+                  scanResult == BasicVirusScanner.Result.DETECTED
+                      ? "Ameaça de teste detectada. Arquivo não adicionado."
+                      : "Não foi possível verificar o arquivo. Ele não foi adicionado.",
+                  Toast.LENGTH_LONG).show());
+              continue;
+          }
+          String docUriString = fileDoc.getUri().toString();"""
+          if scan_needle not in source:
+              raise SystemExit("Não foi possível conectar o verificador à importação da biblioteca.")
+          source = source.replace(scan_needle, scan_replacement, 1)
+          with open(main_java, "w", encoding="utf-8") as f:
+              f.write(source)
           needle = "NativeInterop.createVirtualMachine();"
           if needle not in source:
               raise SystemExit("Não foi possível instrumentar a criação da VM PS2.")
@@ -207,6 +226,7 @@ jobs:
           grep -q 'native void createVirtualMachine' "$BASE/NativeInterop.java"
           grep -q 'NativeInterop.createVirtualMachine()' "$BASE/MainActivity.java"
           grep -q 'NativeInterop.setupGsHandler' "$BASE/EmulatorActivity.java"
+          grep -q 'BasicVirusScanner.scan(getContentResolver(), fileDoc.getUri())' "$BASE/MainActivity.java"
           NATIVE="Play-source/Source/ui_android/NativeInterop.cpp"
           CMAKE="Play-source/Source/ui_android/CMakeLists.txt"
           grep -q 'NativeInterop.cpp' "$CMAKE"
