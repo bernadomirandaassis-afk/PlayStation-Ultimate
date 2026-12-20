@@ -236,6 +236,10 @@ jobs:
           set -euo pipefail
           BASE="Play-source/Source/ui_android/java/com/virtualapplications/play"
           grep -q 'AndroidBridge' "$BASE/UltimateLauncherActivity.java"
+          grep -q 'UltimateSecurity.configureWebView(webView)' "$BASE/UltimateLauncherActivity.java"
+          grep -q 'setAllowUniversalAccessFromFileURLs(false)' "$BASE/UltimateSecurity.java"
+          grep -q 'setMixedContentMode(WebSettings.MIXED_CONTENT_NEVER_ALLOW)' "$BASE/UltimateSecurity.java"
+          grep -q 'auditRuntime(webView.getContext())' "$BASE/UltimateSecurity.java"
           grep -q 'openNativeLibrary' "$BASE/UltimateLauncherActivity.java"
           grep -q 'MainActivity.class' "$BASE/UltimateLauncherActivity.java"
           grep -q 'System.loadLibrary("Play")' "$BASE/NativeInterop.java"
