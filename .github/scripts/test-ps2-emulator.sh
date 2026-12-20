@@ -1,13 +1,21 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-APK="$GITHUB_WORKSPACE/Play-source/build_android/build/outputs/apk/debug/Play-debug.apk"
-if [[ ! -f "$APK" ]]; then
-  echo "ERRO: APK não encontrado em: $APK"
-  find "$GITHUB_WORKSPACE/Play-source/build_android/build/outputs" -type f -name '*.apk' -print || true
+# O android-emulator-runner pode não encaminhar GITHUB_WORKSPACE ao shell
+# do script. Use o diretório atual como fallback e localize o APK pelo nome,
+# sem presumir que o caminho do ambiente esteja definido.
+WORKSPACE="${GITHUB_WORKSPACE:-$(pwd)}"
+APK_DIR="$WORKSPACE/Play-source/build_android/build/outputs/apk"
+APK="$(find "$APK_DIR" -type f -name '*.apk' -print -quit 2>/dev/null || true)"
+if [[ -z "$APK" || ! -f "$APK" ]]; then
+  echo "ERRO: APK não encontrado em: $APK_DIR"
+  echo "Diretório atual: $(pwd)"
+  echo "GITHUB_WORKSPACE: ${GITHUB_WORKSPACE:-<não definido>}"
+  find "$WORKSPACE/Play-source/build_android/build/outputs" -maxdepth 5 -type f -print 2>/dev/null || true
   exit 1
 fi
 
+echo "Instalando APK: $APK"
 adb install -r "$APK"
 adb shell am force-stop com.virtualapplications.play
 adb shell am start -n com.virtualapplications.play/.UltimateLauncherActivity
