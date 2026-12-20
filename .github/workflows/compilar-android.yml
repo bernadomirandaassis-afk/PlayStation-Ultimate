@@ -50,6 +50,7 @@ jobs:
           mkdir -p Play-source/Source/ui_android/java/com/virtualapplications/play
           cp app/src/main/assets/index.html Play-source/build_android/src/main/assets/ultimate.html
           cp security/BasicVirusScanner.java Play-source/Source/ui_android/java/com/virtualapplications/play/BasicVirusScanner.java
+          cp security/UltimateSecurity.java Play-source/Source/ui_android/java/com/virtualapplications/play/UltimateSecurity.java
           cat > Play-source/Source/ui_android/java/com/virtualapplications/play/UltimateLauncherActivity.java <<'EOF'
           package com.virtualapplications.play;
 
@@ -67,8 +68,7 @@ jobs:
               protected void onCreate(Bundle state) {
                   super.onCreate(state);
                   webView = new WebView(this);
-                  webView.getSettings().setJavaScriptEnabled(true);
-                  webView.setWebViewClient(new WebViewClient());
+                  UltimateSecurity.configureWebView(webView);
                   webView.addJavascriptInterface(new Object() {
                       @JavascriptInterface
                       public void openNativeLibrary() {
