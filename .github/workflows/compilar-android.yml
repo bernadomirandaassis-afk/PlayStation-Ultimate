@@ -150,7 +150,7 @@ jobs:
               raise SystemExit("Não foi possível instrumentar a criação da VM PS2.")
           source = source.replace(
               needle,
-              needle + chr(10) + chr(9)*3 + 'android.util.Log.i("PlayPS2SmokeTest", "VM_CREATED=" + NativeInterop.isVirtualMachineCreated());',
+              needle + chr(10) + chr(9)*3 + 'android.util.Log.i("PlayPS2SmokeTest", "VM_CREATED=" + NativeInterop.isVirtualMachineCreated());' + chr(10) + chr(9)*3 + 'if(getIntent().getBooleanExtra("PS2_SMOKE_TEST", false)) { startActivity(new Intent(MainActivity.this, EmulatorActivity.class)); }',
               1
           )
           with open(main_java, "w", encoding="utf-8") as f:
