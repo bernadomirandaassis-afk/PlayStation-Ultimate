@@ -1,0 +1,48 @@
+package com.virtualapplications.play;
+
+import android.content.ContentResolver;
+import android.net.Uri;
+import java.io.ByteArrayInputStream;
+import java.io.IOException;
+import java.io.InputStream;
+import java.nio.charset.StandardCharsets;
+import java.security.MessageDigest;
+import java.util.Arrays;
+
+public final class BasicVirusScannerTest {
+    private static final byte[] EICAR = "X5O!P%@AP[4\\\\PZX54(P^)7CC)7}$EICAR-STANDARD-ANTIVIRUS-TEST-FILE!$H+H*".getBytes(StandardCharsets.US_ASCII);
+    private static ContentResolver resolver(InputStream stream) {
+        return new ContentResolver() { public InputStream openInputStream(Uri uri) { return stream; } };
+    }
+    private static void check(boolean condition, String message) {
+        if (!condition) throw new AssertionError(message);
+    }
+    private static String hex(byte[] bytes) {
+        StringBuilder out = new StringBuilder();
+        for (byte b : bytes) out.append(String.format(java.util.Locale.ROOT, "%02x", b & 255));
+        return out.toString();
+    }
+    public static void main(String[] args) throws Exception {
+        byte[] clean = "arquivo de jogo seguro para teste".getBytes(StandardCharsets.UTF_8);
+        BasicVirusScanner.ScanReport cleanReport = BasicVirusScanner.scanDetailed(resolver(new ByteArrayInputStream(clean)), Uri.parse("content://test/clean"));
+        check(cleanReport.result == BasicVirusScanner.Result.CLEAN, "arquivo limpo deve passar");
+        check(cleanReport.bytesScanned == clean.length, "contagem de bytes incorreta");
+        check(hex(MessageDigest.getInstance("SHA-256").digest(clean)).equals(cleanReport.sha256), "SHA-256 incorreto");
+
+        byte[] split = new byte[65536 + EICAR.length];
+        Arrays.fill(split, 0, 65536 - 9, (byte)'A');
+        System.arraycopy(EICAR, 0, split, 65536 - 9, EICAR.length);
+        BasicVirusScanner.ScanReport detected = BasicVirusScanner.scanDetailed(resolver(new ByteArrayInputStream(split)), Uri.parse("content://test/eicar"));
+        check(detected.result == BasicVirusScanner.Result.DETECTED, "EICAR atravessando buffers deve ser detectado");
+
+        check(BasicVirusScanner.scanDetailed(null, Uri.parse("content://test/null")).result == BasicVirusScanner.Result.ERROR, "resolver nulo deve falhar fechado");
+        check(BasicVirusScanner.scanDetailed(resolver(new ByteArrayInputStream(clean)), null).result == BasicVirusScanner.Result.ERROR, "URI nula deve falhar fechado");
+        InputStream broken = new InputStream() { public int read() throws IOException { throw new IOException("falha simulada"); } };
+        check(BasicVirusScanner.scanDetailed(resolver(broken), Uri.parse("content://test/error")).result == BasicVirusScanner.Result.ERROR, "erro de leitura deve falhar fechado");
+
+        check(ImportSecurityGate.checkBeforeImport(resolver(new ByteArrayInputStream(clean)), Uri.parse("content://test/allow")).decision == ImportSecurityGate.Decision.ALLOW, "gate deve permitir somente arquivo aprovado");
+        check(ImportSecurityGate.checkBeforeImport(resolver(new ByteArrayInputStream(EICAR)), Uri.parse("content://test/block")).decision == ImportSecurityGate.Decision.BLOCK_THREAT, "gate deve bloquear ameaça detectada");
+        check(ImportSecurityGate.checkBeforeImport(null, Uri.parse("content://test/unverified")).decision == ImportSecurityGate.Decision.BLOCK_UNVERIFIED, "gate deve bloquear análise não verificada");
+        System.out.println("OK: testes do scanner e da barreira de importação passaram.");
+    }
+}
