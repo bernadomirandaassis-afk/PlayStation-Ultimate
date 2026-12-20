@@ -50,6 +50,7 @@ jobs:
           mkdir -p Play-source/Source/ui_android/java/com/virtualapplications/play
           cp app/src/main/assets/index.html Play-source/build_android/src/main/assets/ultimate.html
           cp security/BasicVirusScanner.java Play-source/Source/ui_android/java/com/virtualapplications/play/BasicVirusScanner.java
+          cp security/ImportSecurityGate.java Play-source/Source/ui_android/java/com/virtualapplications/play/ImportSecurityGate.java
           cp security/UltimateSecurity.java Play-source/Source/ui_android/java/com/virtualapplications/play/UltimateSecurity.java
           cat > Play-source/Source/ui_android/java/com/virtualapplications/play/UltimateLauncherActivity.java <<'EOF'
           package com.virtualapplications.play;
@@ -128,14 +129,14 @@ jobs:
           with open(main_java, encoding="utf-8") as f:
               source = f.read()
           scan_needle = "String docUriString = fileDoc.getUri().toString();"
-          scan_replacement = """BasicVirusScanner.Result scanResult = BasicVirusScanner.scan(getContentResolver(), fileDoc.getUri());
-          if(scanResult != BasicVirusScanner.Result.CLEAN)
+          scan_replacement = """ImportSecurityGate.GateReport gate = ImportSecurityGate.checkBeforeImport(getContentResolver(), fileDoc.getUri());
+          if(gate.decision != ImportSecurityGate.Decision.ALLOW)
           {
-              Log.e(Constants.TAG, "Proteção básica: arquivo bloqueado da biblioteca. Resultado: " + scanResult);
+              Log.e(Constants.TAG, "Proteção: arquivo bloqueado antes de entrar na biblioteca. Decisão: " + gate.decision);
               runOnUiThread(() -> Toast.makeText(MainActivity.this,
-                  scanResult == BasicVirusScanner.Result.DETECTED
-                      ? "Ameaça de teste detectada. Arquivo não adicionado."
-                      : "Não foi possível verificar o arquivo. Ele não foi adicionado.",
+                  gate.decision == ImportSecurityGate.Decision.BLOCK_THREAT
+                      ? "Ameaça detectada. Arquivo bloqueado."
+                      : "Verificação incompleta. Arquivo bloqueado por segurança.",
                   Toast.LENGTH_LONG).show());
               continue;
           }
@@ -249,7 +250,11 @@ jobs:
           grep -q 'native void createVirtualMachine' "$BASE/NativeInterop.java"
           grep -q 'NativeInterop.createVirtualMachine()' "$BASE/MainActivity.java"
           grep -q 'NativeInterop.setupGsHandler' "$BASE/EmulatorActivity.java"
-          grep -q 'BasicVirusScanner.scan(getContentResolver(), fileDoc.getUri())' "$BASE/MainActivity.java"
+          grep -q 'ImportSecurityGate.checkBeforeImport(getContentResolver(), fileDoc.getUri())' "$BASE/MainActivity.java"
+          grep -q 'ImportSecurityGate.GateReport' "$BASE/MainActivity.java"
+          grep -q 'Decision.BLOCK_UNVERIFIED' "$BASE/ImportSecurityGate.java"
+          grep -q 'Decision.BLOCK_THREAT' "$BASE/ImportSecurityGate.java"
+          grep -q 'BasicVirusScanner.scanDetailed' "$BASE/ImportSecurityGate.java"
           grep -q 'scanDetailed' "$BASE/BasicVirusScanner.java"
           grep -q 'MessageDigest.getInstance("SHA-256")' "$BASE/BasicVirusScanner.java"
           grep -q 'MAX_SCAN_BYTES' "$BASE/BasicVirusScanner.java"
