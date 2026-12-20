@@ -50,7 +50,7 @@ adb shell am start -W -n com.virtualapplications.play/.UltimateLauncherActivity 
 sleep 3
 
 echo "Abrindo a atividade nativa que cria a máquina virtual PS2..."
-adb shell am start -W -n com.virtualapplications.play/.MainActivity || fail "MainActivity não abriu."
+adb shell am start -W -n com.virtualapplications.play/.MainActivity --ez PS2_SMOKE_TEST true || fail "MainActivity não abriu."
 
 VM_READY=0
 for attempt in $(seq 1 60); do
@@ -66,8 +66,7 @@ for attempt in $(seq 1 60); do
 done
 [[ "$VM_READY" -eq 1 ]] || fail "A VM PS2 não confirmou a inicialização em 120 segundos."
 
-echo "VM PS2 criada. Abrindo a atividade gráfica..."
-adb shell am start -W -n com.virtualapplications.play/.EmulatorActivity || fail "EmulatorActivity não abriu."
+echo "VM PS2 criada. A atividade gráfica deve ter sido aberta internamente pelo aplicativo..."
 
 GS_READY=0
 for attempt in $(seq 1 30); do
