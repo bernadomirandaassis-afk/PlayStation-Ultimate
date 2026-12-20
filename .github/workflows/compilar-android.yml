@@ -41,12 +41,12 @@ jobs:
         run: |
           set -euo pipefail
           mkdir -p /tmp/ultimate-security-tests
-          javac -d /tmp/ultimate-security-tests \\
-            security/tests/android/net/Uri.java \\
-            security/tests/android/content/ContentResolver.java \\
-            security/tests/android/util/Log.java \\
-            security/BasicVirusScanner.java \\
-            security/ImportSecurityGate.java \\
+          javac -d /tmp/ultimate-security-tests \
+            security/tests/android/net/Uri.java \
+            security/tests/android/content/ContentResolver.java \
+            security/tests/android/util/Log.java \
+            security/BasicVirusScanner.java \
+            security/ImportSecurityGate.java \
             security/tests/BasicVirusScannerTest.java
           java -cp /tmp/ultimate-security-tests com.virtualapplications.play.BasicVirusScannerTest
 
