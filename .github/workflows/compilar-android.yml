@@ -37,6 +37,19 @@ jobs:
         uses: android-actions/setup-android@v4
         with:
           packages: platform-tools
+      - name: Executar testes JVM do scanner e da barreira de importação
+        run: |
+          set -euo pipefail
+          mkdir -p /tmp/ultimate-security-tests
+          javac -d /tmp/ultimate-security-tests \\
+            security/tests/android/net/Uri.java \\
+            security/tests/android/content/ContentResolver.java \\
+            security/tests/android/util/Log.java \\
+            security/BasicVirusScanner.java \\
+            security/ImportSecurityGate.java \\
+            security/tests/BasicVirusScannerTest.java
+          java -cp /tmp/ultimate-security-tests com.virtualapplications.play.BasicVirusScannerTest
+
       - name: Baixar o código oficial completo do emulador Play!
         run: git clone --recurse-submodules https://github.com/jpd002/Play-.git Play-source
 
