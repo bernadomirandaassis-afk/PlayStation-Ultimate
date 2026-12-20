@@ -246,7 +246,7 @@ jobs:
           emulator-boot-timeout: 600
           disable-animations: true
           script: |
-            set -euo pipefail
+            set -eu
             APK="Play-source/build_android/build/outputs/apk/debug/Play-debug.apk"
             adb install -r "$APK"
             adb shell am force-stop com.virtualapplications.play
