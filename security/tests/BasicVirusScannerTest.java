@@ -29,11 +29,14 @@ public final class BasicVirusScannerTest {
         check(cleanReport.bytesScanned == clean.length, "contagem de bytes incorreta");
         check(hex(MessageDigest.getInstance("SHA-256").digest(clean)).equals(cleanReport.sha256), "SHA-256 incorreto");
 
-        byte[] split = new byte[65536 + EICAR.length];
+        byte[] split = new byte[65536 + EICAR.length + 19];
         Arrays.fill(split, 0, 65536 - 9, (byte)'A');
         System.arraycopy(EICAR, 0, split, 65536 - 9, EICAR.length);
+        Arrays.fill(split, 65536 - 9 + EICAR.length, split.length, (byte)'Z');
         BasicVirusScanner.ScanReport detected = BasicVirusScanner.scanDetailed(resolver(new ByteArrayInputStream(split)), Uri.parse("content://test/eicar"));
         check(detected.result == BasicVirusScanner.Result.DETECTED, "EICAR atravessando buffers deve ser detectado");
+        check(detected.bytesScanned == split.length, "scanner deve terminar a leitura após detectar ameaça");
+        check(hex(MessageDigest.getInstance("SHA-256").digest(split)).equals(detected.sha256), "SHA-256 da ameaça deve cobrir o arquivo inteiro");
 
         check(BasicVirusScanner.scanDetailed(null, Uri.parse("content://test/null")).result == BasicVirusScanner.Result.ERROR, "resolver nulo deve falhar fechado");
         check(BasicVirusScanner.scanDetailed(resolver(new ByteArrayInputStream(clean)), null).result == BasicVirusScanner.Result.ERROR, "URI nula deve falhar fechado");
