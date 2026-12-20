@@ -4,6 +4,7 @@ import android.content.Context;
 import android.content.pm.ApplicationInfo;
 import android.content.pm.PackageInfo;
 import android.content.pm.PackageManager;
+import android.content.pm.Signature;
 import android.os.Build;
 import android.os.Debug;
 import android.util.Log;
@@ -13,18 +14,46 @@ import android.webkit.WebResourceRequest;
 import android.webkit.WebSettings;
 import android.webkit.WebView;
 import android.webkit.WebViewClient;
+import java.io.BufferedReader;
+import java.io.FileReader;
+import java.security.MessageDigest;
+import java.util.Locale;
 
-/** Defense-in-depth hardening for the packaged launcher. */
+/** Defense-in-depth runtime checks for the packaged launcher. */
 public final class UltimateSecurity {
     private static final String TAG = "UltimateSecurity";
     private static final String LOCAL_ENTRY = "file:///android_asset/ultimate.html";
+
+    public static final class RuntimeAudit {
+        public final boolean signerPresent;
+        public final String signerSha256;
+        public final boolean debuggableBuild;
+        public final boolean debuggerAttached;
+        public final boolean tracedProcess;
+
+        private RuntimeAudit(boolean signerPresent, String signerSha256,
+                             boolean debuggableBuild, boolean debuggerAttached,
+                             boolean tracedProcess) {
+            this.signerPresent = signerPresent;
+            this.signerSha256 = signerSha256;
+            this.debuggableBuild = debuggableBuild;
+            this.debuggerAttached = debuggerAttached;
+            this.tracedProcess = tracedProcess;
+        }
+
+        public boolean hasCriticalIntegrityFailure() { return !signerPresent; }
+        public boolean hasDebuggingIndicators() {
+            return debuggableBuild || debuggerAttached || tracedProcess;
+        }
+    }
+
     private UltimateSecurity() {}
 
     public static void configureWebView(WebView webView) {
         if (webView == null) throw new IllegalArgumentException("WebView ausente");
         WebSettings settings = webView.getSettings();
-        settings.setJavaScriptEnabled(true); // Required by the bundled local bridge.
-        settings.setAllowFileAccess(true);   // Required for the packaged HTML asset.
+        settings.setJavaScriptEnabled(true);
+        settings.setAllowFileAccess(true);
         settings.setAllowContentAccess(false);
         settings.setAllowFileAccessFromFileURLs(false);
         settings.setAllowUniversalAccessFromFileURLs(false);
@@ -59,35 +88,72 @@ public final class UltimateSecurity {
         });
         webView.setDownloadListener((url, agent, disposition, mime, length) ->
             Log.w(TAG, "Download bloqueado na interface local."));
-        auditRuntime(webView.getContext());
+        RuntimeAudit audit = auditRuntime(webView.getContext());
+        if (audit.hasCriticalIntegrityFailure()) {
+            Log.e(TAG, "FALHA CRÍTICA: pacote sem certificado de assinatura verificável.");
+        }
     }
 
-    public static void auditRuntime(Context context) {
-        if (context == null) return;
+    /** Inspects signer metadata and common debugger/tracer indicators. */
+    public static RuntimeAudit auditRuntime(Context context) {
+        if (context == null) {
+            Log.e(TAG, "Auditoria impossível: contexto ausente.");
+            return new RuntimeAudit(false, null, false, false, false);
+        }
+        boolean signerPresent = false;
+        String signerSha256 = null;
+        boolean debuggable = false;
+        boolean debuggerAttached = Debug.isDebuggerConnected() || Debug.waitingForDebugger();
+        boolean traced = readTracerPid();
         try {
             PackageManager pm = context.getPackageManager();
             PackageInfo info;
+            Signature[] signers;
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
                 info = pm.getPackageInfo(context.getPackageName(), PackageManager.GET_SIGNING_CERTIFICATES);
-                if (info.signingInfo == null || info.signingInfo.getApkContentsSigners() == null
-                        || info.signingInfo.getApkContentsSigners().length == 0) {
-                    Log.e(TAG, "ALERTA: assinatura do pacote não confirmada.");
-                } else {
-                    Log.i(TAG, "Assinatura do pacote presente; validação criptográfica feita pelo Android.");
-                }
+                signers = info.signingInfo == null ? null : info.signingInfo.getApkContentsSigners();
             } else {
                 info = pm.getPackageInfo(context.getPackageName(), PackageManager.GET_SIGNATURES);
-                if (info.signatures == null || info.signatures.length == 0)
-                    Log.e(TAG, "ALERTA: pacote sem assinatura reportada.");
-                else Log.i(TAG, "Assinatura do pacote presente; validação feita pelo Android.");
+                signers = info.signatures;
+            }
+            if (signers != null && signers.length > 0) {
+                signerPresent = true;
+                signerSha256 = sha256(signers[0].toByteArray());
+                Log.i(TAG, "Certificado de assinatura presente; SHA-256=" + signerSha256);
+                if (signers.length > 1) Log.i(TAG, "Pacote usa múltiplos certificados de assinatura.");
+            } else {
+                Log.e(TAG, "ALERTA: assinatura do pacote ausente ou não verificável.");
             }
             ApplicationInfo app = pm.getApplicationInfo(context.getPackageName(), 0);
-            if ((app.flags & ApplicationInfo.FLAG_DEBUGGABLE) != 0)
-                Log.w(TAG, "AVISO: compilação depurável; esperado em teste, não em lançamento.");
-            if (Debug.isDebuggerConnected() || Debug.waitingForDebugger())
-                Log.w(TAG, "AVISO: depurador conectado ou aguardado.");
+            debuggable = (app.flags & ApplicationInfo.FLAG_DEBUGGABLE) != 0;
+            if (debuggable) Log.w(TAG, "SINAL DE DEPURAÇÃO: compilação debuggable; esperado no APK de teste.");
         } catch (Exception error) {
-            Log.e(TAG, "Auditoria de segurança incompleta.", error);
+            Log.e(TAG, "Auditoria de assinatura incompleta.", error);
         }
+        if (debuggerAttached) Log.w(TAG, "SINAL DE DEPURAÇÃO: depurador conectado ou aguardado.");
+        if (traced) Log.w(TAG, "SINAL DE INTEGRIDADE: processo aparece rastreado (TracerPid diferente de zero).");
+        if (!signerPresent) Log.e(TAG, "Integridade crítica não confirmada.");
+        return new RuntimeAudit(signerPresent, signerSha256, debuggable, debuggerAttached, traced);
+    }
+
+    private static boolean readTracerPid() {
+        try (BufferedReader reader = new BufferedReader(new FileReader("/proc/self/status"))) {
+            String line;
+            while ((line = reader.readLine()) != null) {
+                if (line.startsWith("TracerPid:")) {
+                    return Integer.parseInt(line.substring("TracerPid:".length()).trim()) != 0;
+                }
+            }
+        } catch (Exception error) {
+            Log.w(TAG, "Não foi possível consultar TracerPid neste dispositivo.");
+        }
+        return false;
+    }
+
+    private static String sha256(byte[] data) throws Exception {
+        byte[] digest = MessageDigest.getInstance("SHA-256").digest(data);
+        StringBuilder result = new StringBuilder(digest.length * 2);
+        for (byte value : digest) result.append(String.format(Locale.ROOT, "%02x", value & 0xff));
+        return result.toString();
     }
 }
