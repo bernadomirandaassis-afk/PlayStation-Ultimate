@@ -1,5 +1,9 @@
 name: Compilar emulador Play! para Android
 
+concurrency:
+  group: ps2-android-build
+  cancel-in-progress: true
+
 on:
   workflow_dispatch:
   push:
