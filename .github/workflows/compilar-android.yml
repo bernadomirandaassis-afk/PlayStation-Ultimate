@@ -176,7 +176,19 @@ jobs:
         working-directory: Play-source/build_android
         run: |
           chmod +x gradlew
-          ./gradlew --no-daemon assembleDebug
+          # O Maven Central pode responder HTTP 429 temporariamente.
+          # Repetimos a compilação com espera crescente sem apagar caches.
+          for attempt in 1 2 3; do
+            echo "Tentativa de compilação $attempt/3"
+            if ./gradlew --no-daemon --max-workers=2 assembleDebug; then
+              exit 0
+            fi
+            if [ "$attempt" -lt 3 ]; then
+              sleep $((attempt * 30))
+            fi
+          done
+          echo "ERRO: compilação falhou após 3 tentativas."
+          exit 1
 
       - name: Verificar integração nativa dentro do APK
         run: |
