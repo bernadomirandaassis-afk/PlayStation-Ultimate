@@ -9,6 +9,7 @@
 ## O que foi implementado nesta etapa
 - O verificador básico existente continua examinando arquivos importados e bloqueia a assinatura de teste EICAR ou uma leitura que falhe.
 - A interface WebView recebe configurações de segurança: bloqueio de conteúdo externo e misto, acesso a conteúdo desativado, cookies desativados, navegação restrita à página local empacotada, downloads bloqueados e Safe Browsing quando suportado.
+- O manifesto Android desativa backup automático do aplicativo e tráfego HTTP sem TLS; a página local usa uma Content Security Policy que bloqueia conexões, objetos e formulários externos.
 - A auditoria registra sinais do pacote Android, como presença de assinatura, compilação depurável e depurador conectado.
 
 ## Limites importantes
