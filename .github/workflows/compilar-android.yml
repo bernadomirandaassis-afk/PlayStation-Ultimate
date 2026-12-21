@@ -205,6 +205,9 @@ jobs:
 
           PY
 
+      - name: Auditar política de segurança do manifesto Android
+        run: python3 security/tests/AndroidManifestPolicyTest.py
+
       - name: Compilar APK de teste
         working-directory: Play-source/build_android
         run: |
