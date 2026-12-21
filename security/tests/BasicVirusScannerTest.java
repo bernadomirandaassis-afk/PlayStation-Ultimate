@@ -111,6 +111,39 @@ public final class BasicVirusScannerTest {
         InputStream broken = new InputStream() { public int read() throws IOException { throw new IOException("falha simulada"); } };
         check(BasicVirusScanner.scanDetailed(resolver(broken), Uri.parse("content://test/error")).result == BasicVirusScanner.Result.ERROR, "erro de leitura deve falhar fechado");
 
+
+        ContentResolver deniedResolver = new ContentResolver() {
+            @Override public InputStream openInputStream(Uri uri) {
+                throw new SecurityException("permissão negada simulada");
+            }
+        };
+        check(BasicVirusScanner.scanDetailed(deniedResolver, Uri.parse("content://test/denied")).result
+                == BasicVirusScanner.Result.ERROR,
+                "permissão negada pelo provedor deve falhar fechado");
+
+        ContentResolver nullStreamResolver = new ContentResolver() {
+            @Override public InputStream openInputStream(Uri uri) { return null; }
+        };
+        check(BasicVirusScanner.scanDetailed(nullStreamResolver, Uri.parse("content://test/null-stream")).result
+                == BasicVirusScanner.Result.ERROR,
+                "provedor sem fluxo deve falhar fechado");
+
+        InputStream closeFailure = new ByteArrayInputStream(clean) {
+            @Override public void close() throws IOException {
+                throw new IOException("falha simulada ao fechar");
+            }
+        };
+        check(BasicVirusScanner.scanDetailed(resolver(closeFailure),
+                Uri.parse("content://test/close-error")).result == BasicVirusScanner.Result.ERROR,
+                "falha ao fechar o fluxo não pode ser considerada análise concluída");
+
+        check(ImportSecurityGate.checkBeforeImport(deniedResolver, Uri.parse("content://test/denied-gate")).decision
+                == ImportSecurityGate.Decision.BLOCK_UNVERIFIED,
+                "gate deve bloquear provedor que nega permissão");
+        check(ImportSecurityGate.checkBeforeImport(nullStreamResolver,
+                Uri.parse("content://test/null-stream-gate")).decision == ImportSecurityGate.Decision.BLOCK_UNVERIFIED,
+                "gate deve bloquear provedor que não entrega fluxo");
+
         check(ImportSecurityGate.checkBeforeImport(resolver(new ByteArrayInputStream(clean)), Uri.parse("content://test/allow")).decision == ImportSecurityGate.Decision.ALLOW, "gate deve permitir somente arquivo aprovado");
         check(ImportSecurityGate.checkBeforeImport(resolver(new ByteArrayInputStream(EICAR)), Uri.parse("content://test/block")).decision == ImportSecurityGate.Decision.BLOCK_THREAT, "gate deve bloquear ameaça detectada");
         check(ImportSecurityGate.checkBeforeImport(null, Uri.parse("content://test/unverified")).decision == ImportSecurityGate.Decision.BLOCK_UNVERIFIED, "gate deve bloquear análise não verificada");
