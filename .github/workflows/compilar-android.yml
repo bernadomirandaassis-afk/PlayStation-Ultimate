@@ -56,6 +56,25 @@ jobs:
       - name: Baixar o código oficial completo do emulador Play!
         run: git clone --recurse-submodules https://github.com/jpd002/Play-.git Play-source
 
+      - name: Configurar espelho Maven resiliente para dependências Gradle
+        working-directory: Play-source/build_android
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          p = Path("settings.gradle")
+          source = p.read_text(encoding="utf-8")
+          if "maven-central.storage-download.googleapis.com" not in source:
+              block = """pluginManagement {
+              repositories {
+                  maven { url = uri(\"https://maven-central.storage-download.googleapis.com/maven2\") }
+                  gradlePluginPortal()
+              }
+          }
+          """
+              p.write_text(block + source, encoding="utf-8")
+          print("OK: espelho Maven Central com HTTPS configurado antes do portal Gradle.")
+          PY
+
       - name: Instalar SDK, NDK e CMake exigidos pelo projeto
         run: |
           sdkmanager "platforms;android-35" "build-tools;35.0.0" "ndk;29.0.14206865" "cmake;3.31.1"
