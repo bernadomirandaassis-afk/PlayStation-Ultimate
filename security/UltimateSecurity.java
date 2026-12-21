@@ -170,7 +170,6 @@ public final class UltimateSecurity {
                 Log.i(TAG, "Certificado de assinatura presente; SHA-256=" + signerSha256);
                 } else if (signers != null && signers.length > 1) {
                 Log.e(TAG, "Pacote apresenta múltiplos signatários atuais; integridade recusada.");
-            }
             } else {
                 Log.e(TAG, "ALERTA: assinatura do pacote ausente ou não verificável.");
             }
