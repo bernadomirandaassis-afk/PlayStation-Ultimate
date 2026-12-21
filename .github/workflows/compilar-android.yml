@@ -311,6 +311,9 @@ jobs:
           grep -q 'NativeInterop.setContentResolver' "$BASE/MainActivity.java"
           grep -q 'new SurfaceCallback' "$BASE/EmulatorActivity.java"
           grep -q 'AndroidBridge.openNativeLibrary' app/src/main/assets/index.html
+          grep -q 'Content-Security-Policy' app/src/main/assets/index.html
+          grep -q "connect-src 'none'" app/src/main/assets/index.html
+          grep -q "object-src 'none'" app/src/main/assets/index.html
           grep -q 'webView.addJavascriptInterface' "$BASE/UltimateLauncherActivity.java"
           grep -q 'webView.loadUrl("file:///android_asset/ultimate.html")' "$BASE/UltimateLauncherActivity.java"
           echo "OK: botão da interface chama a ponte Android do launcher."
