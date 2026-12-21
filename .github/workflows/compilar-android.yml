@@ -62,6 +62,7 @@ jobs:
           mkdir -p Play-source/build_android/src/main/assets
           mkdir -p Play-source/Source/ui_android/java/com/virtualapplications/play
           cp app/src/main/assets/index.html Play-source/build_android/src/main/assets/ultimate.html
+          cp app/src/main/assets/ultimate.js Play-source/build_android/src/main/assets/ultimate.js
           cp security/BasicVirusScanner.java Play-source/Source/ui_android/java/com/virtualapplications/play/BasicVirusScanner.java
           cp security/ImportSecurityGate.java Play-source/Source/ui_android/java/com/virtualapplications/play/ImportSecurityGate.java
           cp security/UltimateSecurity.java Play-source/Source/ui_android/java/com/virtualapplications/play/UltimateSecurity.java
@@ -231,12 +232,15 @@ jobs:
               native = sorted(n for n in names if n.startswith("lib/") and n.endswith("/libPlay.so"))
               dex = any(n.startswith("classes") and n.endswith(".dex") for n in names)
               ultimate = "assets/ultimate.html" in names
+              ultimate_js = "assets/ultimate.js" in names
               if not native:
                   sys.exit("ERRO: libPlay.so não foi encontrada no APK")
               if not dex:
                   sys.exit("ERRO: arquivos DEX do aplicativo não foram encontrados")
               if not ultimate:
                   sys.exit("ERRO: interface ultimate.html não foi incluída")
+              if not ultimate_js:
+                  sys.exit("ERRO: script local ultimate.js não foi incluído")
               print("OK: biblioteca nativa Play! incluída:", ", ".join(native))
               print("OK: código Android compilado em DEX")
               print("OK: interface PlayStation Ultimate incluída")
@@ -252,6 +256,7 @@ jobs:
           echo "APK: $APK"
           unzip -l "$APK" > /tmp/apk-files.txt
           grep -q 'assets/ultimate.html' /tmp/apk-files.txt
+          grep -q 'assets/ultimate.js' /tmp/apk-files.txt
           grep -q 'lib/arm64-v8a/libPlay.so' /tmp/apk-files.txt
           grep -q 'lib/armeabi-v7a/libPlay.so' /tmp/apk-files.txt
           grep -q 'classes.dex' /tmp/apk-files.txt
@@ -310,7 +315,10 @@ jobs:
           grep -q 'NativeInterop.setAssetManager' "$BASE/MainActivity.java"
           grep -q 'NativeInterop.setContentResolver' "$BASE/MainActivity.java"
           grep -q 'new SurfaceCallback' "$BASE/EmulatorActivity.java"
-          grep -q 'AndroidBridge.openNativeLibrary' app/src/main/assets/index.html
+          grep -q 'ultimate.js' app/src/main/assets/index.html
+          grep -q 'AndroidBridge.openNativeLibrary' app/src/main/assets/ultimate.js
+          grep -q "script-src 'self'" app/src/main/assets/index.html
+          ! grep -q "script-src 'unsafe-inline'" app/src/main/assets/index.html
           grep -q 'Content-Security-Policy' app/src/main/assets/index.html
           grep -q "connect-src 'none'" app/src/main/assets/index.html
           grep -q "object-src 'none'" app/src/main/assets/index.html
