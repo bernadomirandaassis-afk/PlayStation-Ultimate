@@ -88,3 +88,29 @@ if "WebResourceResponse" not in security_source or "403" not in security_source:
 
 print("OK: JavaScript sem destinos de rede e com apenas openNativeLibrary na ponte.")
 print("OK: WebView permite somente o documento e o script locais esperados.")
+
+required_security_controls = [
+    "setAllowContentAccess(false)",
+    "setAllowFileAccessFromFileURLs(false)",
+    "setAllowUniversalAccessFromFileURLs(false)",
+    "setMixedContentMode(WebSettings.MIXED_CONTENT_NEVER_ALLOW)",
+    "setBlockNetworkLoads(true)",
+    "setAcceptCookie(false)",
+    "setAcceptThirdPartyCookies(webView, false)",
+    "setSafeBrowsingEnabled(true)",
+    "setDownloadListener",
+    "EXPECTED_RELEASE_SIGNER_SHA256",
+    'expected.length() != 64 || !expected.equals(audit.signerSha256)',
+    "Debug.isDebuggerConnected()",
+    "readTracerPid()",
+]
+for control in required_security_controls:
+    if control not in security_source:
+        fail(f"Controle de segurança ausente: {control}")
+
+if 'private static final String EXPECTED_RELEASE_SIGNER_SHA256 = "";' not in security_source:
+    fail("O fingerprint oficial não deve ser inventado nem substituído por um valor de teste.")
+if "if (!audit.debuggableBuild)" not in security_source:
+    fail("Builds não depuráveis não estão sujeitas à validação do certificado oficial.")
+
+print("OK: controles WebView, auditoria de execução e bloqueio fail-closed de builds release verificados.")
