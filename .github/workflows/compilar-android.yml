@@ -50,6 +50,9 @@ jobs:
             security/tests/BasicVirusScannerTest.java
           java -cp /tmp/ultimate-security-tests com.virtualapplications.play.BasicVirusScannerTest
 
+      - name: Testar política de segurança da interface WebView
+        run: python3 security/tests/UltimateSecurityPolicyTest.py
+
       - name: Baixar o código oficial completo do emulador Play!
         run: git clone --recurse-submodules https://github.com/jpd002/Play-.git Play-source
 
