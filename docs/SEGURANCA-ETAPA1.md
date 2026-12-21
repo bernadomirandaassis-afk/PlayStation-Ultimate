@@ -18,6 +18,12 @@
 - A versão de depuração usada nos testes pode reportar que é depurável. Isso é esperado no APK de teste e deve ser tratado na configuração de lançamento, não como prova de ataque.
 - Nenhuma funcionalidade desta etapa garante proteção total.
 
+## Política de integridade de lançamento adicionada
+- Antes de abrir a biblioteca nativa, o launcher bloqueia se o Android não conseguir confirmar um certificado de assinatura.
+- Em builds de lançamento (não depuráveis), também exige correspondência exata com o SHA-256 do certificado oficial.
+- O valor esperado permanece intencionalmente vazio até a chave/certificado oficial de lançamento ser definido. Portanto, builds de lançamento ficam bloqueados até essa configuração; APKs de teste depuráveis continuam utilizáveis.
+- O SHA-256 precisa ser obtido do certificado real de lançamento e configurado por processo seguro. Não se deve copiar o fingerprint do APK debug nem inventar um valor.
+
 ## Próximas tarefas
 - Integrar a auditoria e o endurecimento ao fluxo de build.
 - Criar testes automatizados para navegação WebView, bloqueio de downloads, importação de arquivos e eventos de auditoria.
