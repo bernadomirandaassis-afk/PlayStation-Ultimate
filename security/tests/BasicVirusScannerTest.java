@@ -106,6 +106,20 @@ public final class BasicVirusScannerTest {
         check(detected.bytesScanned == split.length, "scanner deve terminar a leitura após detectar ameaça");
         check(hex(MessageDigest.getInstance("SHA-256").digest(split)).equals(detected.sha256), "SHA-256 da ameaça deve cobrir o arquivo inteiro");
 
+        byte[] repeatedThreats = new byte[EICAR.length * 2 + 23];
+        Arrays.fill(repeatedThreats, 0, 11, (byte)'R');
+        System.arraycopy(EICAR, 0, repeatedThreats, 11, EICAR.length);
+        Arrays.fill(repeatedThreats, 11 + EICAR.length, 11 + EICAR.length + 12, (byte)'S');
+        System.arraycopy(EICAR, 0, repeatedThreats, 11 + EICAR.length + 12, EICAR.length);
+        BasicVirusScanner.ScanReport repeatedReport = BasicVirusScanner.scanDetailed(
+                resolver(new ByteArrayInputStream(repeatedThreats)), Uri.parse("content://test/repeated-eicar"));
+        check(repeatedReport.result == BasicVirusScanner.Result.DETECTED,
+                "múltiplas ocorrências da assinatura de teste devem continuar bloqueadas");
+        check(repeatedReport.bytesScanned == repeatedThreats.length,
+                "scanner deve concluir a leitura quando a assinatura aparece mais de uma vez");
+        check(hex(MessageDigest.getInstance("SHA-256").digest(repeatedThreats)).equals(repeatedReport.sha256),
+                "SHA-256 deve cobrir o arquivo inteiro com assinaturas repetidas");
+
         check(BasicVirusScanner.scanDetailed(null, Uri.parse("content://test/null")).result == BasicVirusScanner.Result.ERROR, "resolver nulo deve falhar fechado");
         check(BasicVirusScanner.scanDetailed(resolver(new ByteArrayInputStream(clean)), null).result == BasicVirusScanner.Result.ERROR, "URI nula deve falhar fechado");
         InputStream broken = new InputStream() { public int read() throws IOException { throw new IOException("falha simulada"); } };
