@@ -7,6 +7,7 @@ import sys
 
 HTML = Path("app/src/main/assets/index.html")
 JS = Path("app/src/main/assets/ultimate.js")
+SECURITY = Path("security/UltimateSecurity.java")
 
 class PageParser(HTMLParser):
     def __init__(self):
@@ -67,4 +68,13 @@ if bridge_methods != {"openNativeLibrary"}:
     fail(f"A página usa métodos de ponte não autorizados: {sorted(bridge_methods)}")
 
 print("OK: CSP restritiva, sem JavaScript inline e com script local único.")
+security_source = SECURITY.read_text(encoding="utf-8")
+if "shouldInterceptRequest" not in security_source:
+    fail("A WebView não possui filtro explícito de sub-recursos.")
+if '"file:///android_asset/ultimate.js".equals(url)' not in security_source:
+    fail("O script local autorizado não está na lista de permissões.")
+if "WebResourceResponse" not in security_source or "403" not in security_source:
+    fail("Recursos fora da lista de permissões não são bloqueados explicitamente.")
+
 print("OK: JavaScript sem destinos de rede e com apenas openNativeLibrary na ponte.")
+print("OK: WebView permite somente o documento e o script locais esperados.")
