@@ -117,3 +117,16 @@ if "if (!audit.debuggableBuild)" not in security_source:
     fail("Builds não depuráveis não estão sujeitas à validação do certificado oficial.")
 
 print("OK: controles WebView, auditoria de execução e bloqueio fail-closed de builds release verificados.")
+
+
+# Keep the source HTML, packaged asset name, and runtime WebView URL in sync.
+WORKFLOW = Path(".github/workflows/compilar-android.yml")
+workflow = WORKFLOW.read_text(encoding="utf-8")
+if "cp app/src/main/assets/index.html Play-source/build_android/src/main/assets/ultimate.html" not in workflow:
+    fail("O workflow não empacota index.html como ultimate.html.")
+if 'webView.loadUrl("file:///android_asset/ultimate.html")' not in workflow:
+    fail("O launcher Android não abre o documento ultimate.html esperado.")
+if 'private static final String LOCAL_ENTRY = "file:///android_asset/ultimate.html";' not in security_source:
+    fail("A allowlist da WebView não corresponde ao documento inicial empacotado.")
+
+print("OK: documento inicial, asset empacotado e allowlist da WebView permanecem sincronizados.")
