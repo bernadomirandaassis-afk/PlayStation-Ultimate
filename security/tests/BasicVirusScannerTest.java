@@ -47,6 +47,42 @@ public final class BasicVirusScannerTest {
         check(hex(MessageDigest.getInstance("SHA-256").digest(clean)).equals(zeroProgressReport.sha256),
                 "SHA-256 incorreto após leitura sem progresso temporário");
 
+        InputStream shortReads = new InputStream() {
+            private final ByteArrayInputStream delegate = new ByteArrayInputStream(clean);
+            @Override public int read() { return delegate.read(); }
+            @Override public int read(byte[] bytes, int offset, int length) {
+                return delegate.read(bytes, offset, Math.min(length, 7));
+            }
+        };
+        BasicVirusScanner.ScanReport shortReadReport = BasicVirusScanner.scanDetailed(
+                resolver(shortReads), Uri.parse("content://test/short-reads"));
+        check(shortReadReport.result == BasicVirusScanner.Result.CLEAN,
+                "leituras parciais devem ser processadas corretamente");
+        check(shortReadReport.bytesScanned == clean.length,
+                "leituras parciais devem cobrir todos os bytes");
+        check(hex(MessageDigest.getInstance("SHA-256").digest(clean)).equals(shortReadReport.sha256),
+                "SHA-256 incorreto com leituras parciais");
+
+        InputStream failsAfterThreat = new InputStream() {
+            private final ByteArrayInputStream delegate = new ByteArrayInputStream(EICAR);
+            private boolean failed;
+            @Override public int read() throws IOException {
+                int value = delegate.read();
+                if (value != -1) return value;
+                if (!failed) { failed = true; throw new IOException("falha após assinatura"); }
+                return -1;
+            }
+            @Override public int read(byte[] bytes, int offset, int length) throws IOException {
+                int value = read();
+                if (value == -1) return -1;
+                bytes[offset] = (byte) value;
+                return 1;
+            }
+        };
+        check(BasicVirusScanner.scanDetailed(resolver(failsAfterThreat),
+                Uri.parse("content://test/threat-then-error")).result == BasicVirusScanner.Result.ERROR,
+                "falha após detecção não pode ser tratada como análise concluída");
+
         byte[] split = new byte[65536 + EICAR.length + 19];
         Arrays.fill(split, 0, 65536 - 9, (byte)'A');
         System.arraycopy(EICAR, 0, split, 65536 - 9, EICAR.length);
