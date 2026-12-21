@@ -47,6 +47,20 @@ public final class BasicVirusScannerTest {
         check(hex(MessageDigest.getInstance("SHA-256").digest(clean)).equals(zeroProgressReport.sha256),
                 "SHA-256 incorreto após leitura sem progresso temporário");
 
+        InputStream persistentZeroBulkReads = new InputStream() {
+            private final ByteArrayInputStream delegate = new ByteArrayInputStream(clean);
+            @Override public int read() { return delegate.read(); }
+            @Override public int read(byte[] bytes, int offset, int length) { return 0; }
+        };
+        BasicVirusScanner.ScanReport persistentZeroReport = BasicVirusScanner.scanDetailed(
+                resolver(persistentZeroBulkReads), Uri.parse("content://test/persistent-zero-progress"));
+        check(persistentZeroReport.result == BasicVirusScanner.Result.CLEAN,
+                "stream que sempre retorna zero na leitura em bloco deve avançar pelo fallback");
+        check(persistentZeroReport.bytesScanned == clean.length,
+                "fallback deve processar todos os bytes mesmo com leituras em bloco sempre zeradas");
+        check(hex(MessageDigest.getInstance("SHA-256").digest(clean)).equals(persistentZeroReport.sha256),
+                "SHA-256 incorreto no fallback de progresso persistente");
+
         InputStream shortReads = new InputStream() {
             private final ByteArrayInputStream delegate = new ByteArrayInputStream(clean);
             @Override public int read() { return delegate.read(); }
