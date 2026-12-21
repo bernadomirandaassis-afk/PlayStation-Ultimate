@@ -58,7 +58,14 @@ public final class BasicVirusScanner {
             byte[] buffer = new byte[64 * 1024];
             int count;
             while ((count = input.read(buffer)) != -1) {
-                if (count == 0) continue;
+                // Some custom/provider streams may make no progress on a bulk read.
+                // Fall back to a single-byte read so the scanner cannot spin forever.
+                if (count == 0) {
+                    int single = input.read();
+                    if (single == -1) break;
+                    buffer[0] = (byte) single;
+                    count = 1;
+                }
                 total += count;
                 if (total > MAX_SCAN_BYTES) return new ScanReport(Result.TOO_LARGE, total, null);
                 digest.update(buffer, 0, count);
