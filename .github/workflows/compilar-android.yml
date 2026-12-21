@@ -86,8 +86,15 @@ jobs:
                   webView.addJavascriptInterface(new Object() {
                       @JavascriptInterface
                       public void openNativeLibrary() {
-                          runOnUiThread(() -> startActivity(
-                              new Intent(UltimateLauncherActivity.this, MainActivity.class)));
+                          runOnUiThread(() -> {
+                              if (!UltimateSecurity.isNativeLaunchAllowed(UltimateLauncherActivity.this)) {
+                                  android.widget.Toast.makeText(UltimateLauncherActivity.this,
+                                      "Integridade do aplicativo não confirmada. Acesso bloqueado.",
+                                      android.widget.Toast.LENGTH_LONG).show();
+                                  return;
+                              }
+                              startActivity(new Intent(UltimateLauncherActivity.this, MainActivity.class));
+                          });
                       }
                   }, "AndroidBridge");
                   setContentView(webView);
@@ -257,6 +264,8 @@ jobs:
           grep -q 'response.backToSafety(true)' "$BASE/UltimateSecurity.java"
           grep -q 'setMixedContentMode(WebSettings.MIXED_CONTENT_NEVER_ALLOW)' "$BASE/UltimateSecurity.java"
           grep -q 'auditRuntime(webView.getContext())' "$BASE/UltimateSecurity.java"
+          grep -q 'isNativeLaunchAllowed(UltimateLauncherActivity.this)' "$BASE/UltimateLauncherActivity.java"
+          grep -q 'hasCriticalIntegrityFailure' "$BASE/UltimateSecurity.java"
           grep -q 'class RuntimeAudit' "$BASE/UltimateSecurity.java"
           grep -q 'hasCriticalIntegrityFailure' "$BASE/UltimateSecurity.java"
           grep -q 'hasDebuggingIndicators' "$BASE/UltimateSecurity.java"
