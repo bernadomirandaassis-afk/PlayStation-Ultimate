@@ -103,6 +103,9 @@ required_security_controls = [
     'expected.length() != 64 || !expected.equals(audit.signerSha256)',
     "Debug.isDebuggerConnected()",
     "readTracerPid()",
+    "signers.length == 1",
+    "ApplicationInfo.FLAG_TEST_ONLY",
+    "testOnlyBuild",
 ]
 for control in required_security_controls:
     if control not in security_source:
