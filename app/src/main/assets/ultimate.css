@@ -1,0 +1,11 @@
+:root{color-scheme:dark;font-family:Arial, sans-serif}*{box-sizing:border-box}body{margin:0;min-height:100vh;color:#fff;background:radial-gradient(ellipse at 50% 10%,#174b88 0,#09234c 42%,#030916 100%);overflow-x:hidden}
+header{padding:22px 20px 12px;border-bottom:1px solid #5ba7ff55;display:flex;align-items:center;justify-content:space-between}
+.logo{font-size:20px;font-weight:700;letter-spacing:.5px}.status{font-size:11px;color:#a8d4ff;border:1px solid #559de777;border-radius:20px;padding:6px 9px}
+main{max-width:760px;margin:auto;padding:26px 18px 40px}.hero{padding:24px 18px;border-radius:18px;background:linear-gradient(130deg,#1262adbb,#081a3acc);border:1px solid #73baff66;box-shadow:0 12px 35px #0006}
+h1{font-size:30px;margin:0 0 8px}.sub{color:#c7dcf7;line-height:1.5;margin:0}.section{margin-top:26px}h2{font-size:16px;color:#b7d9ff;letter-spacing:1px;text-transform:uppercase}
+.tile{display:flex;align-items:center;gap:14px;padding:16px;margin:12px 0;background:#ffffff10;border:1px solid #9bcaff33;border-radius:14px}.disc{width:54px;height:54px;flex:none;border-radius:50%;background:radial-gradient(circle,#9fdcff 0 12%,#1764a8 14% 48%,#07152b 50%);box-shadow:0 0 18px #3da5ff66}
+.info{flex:1;min-width:0}.info strong{display:block;font-size:16px}.info small{display:block;color:#b6cbe5;margin-top:5px;line-height:1.35}
+button,.filelabel{border:0;border-radius:10px;padding:13px 16px;background:#1688e8;color:white;font-weight:700;font-size:14px;cursor:pointer;display:inline-block;text-align:center}
+button.secondary{background:#ffffff18;border:1px solid #ffffff44}button:disabled{opacity:.45}
+.actions{display:flex;gap:10px;flex-wrap:wrap;margin-top:18px}input{display:none}.notice{font-size:12px;color:#b5cce8;line-height:1.5;margin-top:18px}.foot{margin-top:28px;color:#7fa4cc;font-size:11px;text-align:center}
+#chosen{margin-top:12px;color:#bde2ff;font-size:13px;overflow-wrap:anywhere}
