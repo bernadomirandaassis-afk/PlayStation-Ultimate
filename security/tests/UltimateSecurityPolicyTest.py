@@ -7,6 +7,7 @@ import sys
 
 HTML = Path("app/src/main/assets/index.html")
 JS = Path("app/src/main/assets/ultimate.js")
+CSS = Path("app/src/main/assets/ultimate.css")
 SECURITY = Path("security/UltimateSecurity.java")
 
 class PageParser(HTMLParser):
@@ -38,6 +39,7 @@ for item in page.csp.split(";"):
 required = {
     "default-src": ["'none'"],
     "script-src": ["'self'"],
+    "style-src": ["'self'"],
     "connect-src": ["'none'"],
     "object-src": ["'none'"],
     "base-uri": ["'none'"],
@@ -58,6 +60,12 @@ if not page.scripts or any(not src for src, _ in page.scripts):
 if page.scripts != [("ultimate.js", None)]:
     fail(f"Scripts inesperados na página: {page.scripts}")
 
+links = re.findall(r'<link\b[^>]*rel=["\']stylesheet["\'][^>]*href=["\']([^"\']+)["\']', HTML.read_text(encoding="utf-8"), re.IGNORECASE)
+if links != ["ultimate.css"] or not CSS.is_file():
+    fail(f"Folha de estilos local ausente ou inesperada: {links}")
+if re.search(r"<style\b|\sstyle=", HTML.read_text(encoding="utf-8"), re.IGNORECASE):
+    fail("Estilos inline encontrados; a CSP deve permitir somente CSS local.")
+
 js = JS.read_text(encoding="utf-8")
 if "AndroidBridge.openNativeLibrary" not in js:
     fail("A ponte local de abertura da biblioteca não foi encontrada.")
@@ -67,8 +75,10 @@ bridge_methods = set(re.findall(r"AndroidBridge\.([A-Za-z_$][\w$]*)", js))
 if bridge_methods != {"openNativeLibrary"}:
     fail(f"A página usa métodos de ponte não autorizados: {sorted(bridge_methods)}")
 
-print("OK: CSP restritiva, sem JavaScript inline e com script local único.")
+print("OK: CSP restritiva, sem JavaScript/estilos inline e com recursos locais únicos.")
 security_source = SECURITY.read_text(encoding="utf-8")
+if '"file:///android_asset/ultimate.css".equals(url)' not in security_source:
+    fail("A folha de estilos local não está na lista de permissões da WebView.")
 if "shouldInterceptRequest" not in security_source:
     fail("A WebView não possui filtro explícito de sub-recursos.")
 if '"file:///android_asset/ultimate.js".equals(url)' not in security_source:
