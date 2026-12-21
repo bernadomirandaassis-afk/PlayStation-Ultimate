@@ -94,6 +94,23 @@ public final class UltimateSecurity {
         }
     }
 
+    /**
+     * Fails closed before entering the native library if Android cannot confirm
+     * that the installed package has a signing certificate. Debugger/root-like
+     * indicators are recorded separately and are not treated as proof of attack.
+     */
+    public static boolean isNativeLaunchAllowed(Context context) {
+        RuntimeAudit audit = auditRuntime(context);
+        if (audit.hasCriticalIntegrityFailure()) {
+            Log.e(TAG, "Acesso à biblioteca nativa bloqueado: integridade do pacote não confirmada.");
+            return false;
+        }
+        if (audit.hasDebuggingIndicators()) {
+            Log.w(TAG, "Indicadores de depuração registrados; não são, isoladamente, prova de adulteração.");
+        }
+        return true;
+    }
+
     /** Inspects signer metadata and common debugger/tracer indicators. */
     public static RuntimeAudit auditRuntime(Context context) {
         if (context == null) {
