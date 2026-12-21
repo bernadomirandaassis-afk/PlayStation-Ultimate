@@ -21,7 +21,7 @@ public final class BasicVirusScanner {
             .getBytes(java.nio.charset.StandardCharsets.US_ASCII);
     private static final int[] PREFIX = buildPrefixTable();
 
-    public enum Result { CLEAN, DETECTED, ERROR, TOO_LARGE }
+    public enum Result { CLEAN, DETECTED, ERROR, TOO_LARGE, EMPTY }
 
     public static final class ScanReport {
         public final Result result;
@@ -77,6 +77,10 @@ public final class BasicVirusScanner {
                         matched = PREFIX[matched - 1];
                     }
                 }
+            }
+            if (total == 0L) {
+                Log.w(TAG, "Arquivo vazio: não pode ser validado como imagem de jogo.");
+                return new ScanReport(Result.EMPTY, 0L, toHex(digest.digest()));
             }
             if (threatDetected) {
                 Log.w(TAG, "Assinatura de teste EICAR detectada.");
