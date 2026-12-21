@@ -23,6 +23,9 @@ import java.util.Locale;
 public final class UltimateSecurity {
     private static final String TAG = "UltimateSecurity";
     private static final String LOCAL_ENTRY = "file:///android_asset/ultimate.html";
+    // Must be set to the SHA-256 of the official release certificate before
+    // publishing a non-debuggable build. Never use the debug certificate here.
+    private static final String EXPECTED_RELEASE_SIGNER_SHA256 = "";
 
     public static final class RuntimeAudit {
         public final boolean signerPresent;
@@ -104,6 +107,13 @@ public final class UltimateSecurity {
         if (audit.hasCriticalIntegrityFailure()) {
             Log.e(TAG, "Acesso à biblioteca nativa bloqueado: integridade do pacote não confirmada.");
             return false;
+        }
+        if (!audit.debuggableBuild) {
+            String expected = EXPECTED_RELEASE_SIGNER_SHA256.trim().toLowerCase(Locale.ROOT);
+            if (expected.length() != 64 || !expected.equals(audit.signerSha256)) {
+                Log.e(TAG, "Acesso bloqueado: certificado oficial de lançamento não configurado ou divergente.");
+                return false;
+            }
         }
         if (audit.hasDebuggingIndicators()) {
             Log.w(TAG, "Indicadores de depuração registrados; não são, isoladamente, prova de adulteração.");
