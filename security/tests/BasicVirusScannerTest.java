@@ -29,6 +29,24 @@ public final class BasicVirusScannerTest {
         check(cleanReport.bytesScanned == clean.length, "contagem de bytes incorreta");
         check(hex(MessageDigest.getInstance("SHA-256").digest(clean)).equals(cleanReport.sha256), "SHA-256 incorreto");
 
+        InputStream zeroProgressOnce = new InputStream() {
+            private final ByteArrayInputStream delegate = new ByteArrayInputStream(clean);
+            private boolean stalled;
+            @Override public int read() { return delegate.read(); }
+            @Override public int read(byte[] bytes, int offset, int length) {
+                if (!stalled) { stalled = true; return 0; }
+                return delegate.read(bytes, offset, length);
+            }
+        };
+        BasicVirusScanner.ScanReport zeroProgressReport = BasicVirusScanner.scanDetailed(
+                resolver(zeroProgressOnce), Uri.parse("content://test/zero-progress"));
+        check(zeroProgressReport.result == BasicVirusScanner.Result.CLEAN,
+                "stream sem progresso temporário deve ser processado sem travar");
+        check(zeroProgressReport.bytesScanned == clean.length,
+                "stream sem progresso temporário deve ler todos os bytes");
+        check(hex(MessageDigest.getInstance("SHA-256").digest(clean)).equals(zeroProgressReport.sha256),
+                "SHA-256 incorreto após leitura sem progresso temporário");
+
         byte[] split = new byte[65536 + EICAR.length + 19];
         Arrays.fill(split, 0, 65536 - 9, (byte)'A');
         System.arraycopy(EICAR, 0, split, 65536 - 9, EICAR.length);
