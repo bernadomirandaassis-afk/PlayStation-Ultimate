@@ -75,6 +75,23 @@ public final class UltimateSecurity {
 
         webView.setWebViewClient(new WebViewClient() {
             @Override
+            public android.webkit.WebResourceResponse shouldInterceptRequest(
+                    WebView view, WebResourceRequest request) {
+                String url = request.getUrl().toString();
+                // The launcher needs only its packaged document and one local script.
+                // Deny every other subresource, including remote and unexpected file URLs.
+                if (LOCAL_ENTRY.equals(url)
+                        || "file:///android_asset/ultimate.js".equals(url)) {
+                    return null;
+                }
+                Log.w(TAG, "Recurso WebView bloqueado pela lista de permissões.");
+                return new android.webkit.WebResourceResponse(
+                        "text/plain", "UTF-8", 403, "Forbidden",
+                        java.util.Collections.emptyMap(),
+                        new java.io.ByteArrayInputStream(new byte[0]));
+            }
+
+            @Override
             public boolean shouldOverrideUrlLoading(WebView view, WebResourceRequest request) {
                 return !LOCAL_ENTRY.equals(request.getUrl().toString());
             }
