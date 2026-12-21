@@ -120,6 +120,14 @@ public final class BasicVirusScannerTest {
         check(hex(MessageDigest.getInstance("SHA-256").digest(repeatedThreats)).equals(repeatedReport.sha256),
                 "SHA-256 deve cobrir o arquivo inteiro com assinaturas repetidas");
 
+        BasicVirusScanner.ScanReport emptyReport = BasicVirusScanner.scanDetailed(
+                resolver(new ByteArrayInputStream(new byte[0])), Uri.parse("content://test/empty"));
+        check(emptyReport.result == BasicVirusScanner.Result.EMPTY,
+                "arquivo vazio não pode ser classificado como verificado/limpo");
+        check(ImportSecurityGate.checkBeforeImport(resolver(new ByteArrayInputStream(new byte[0])),
+                Uri.parse("content://test/empty-gate")).decision == ImportSecurityGate.Decision.BLOCK_UNVERIFIED,
+                "gate deve bloquear arquivo vazio");
+
         check(BasicVirusScanner.scanDetailed(null, Uri.parse("content://test/null")).result == BasicVirusScanner.Result.ERROR, "resolver nulo deve falhar fechado");
         check(BasicVirusScanner.scanDetailed(resolver(new ByteArrayInputStream(clean)), null).result == BasicVirusScanner.Result.ERROR, "URI nula deve falhar fechado");
         InputStream broken = new InputStream() { public int read() throws IOException { throw new IOException("falha simulada"); } };
