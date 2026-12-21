@@ -1,0 +1,65 @@
+#!/usr/bin/env python3
+"""Regression checks for the local WebView launcher security policy."""
+from html.parser import HTMLParser
+from pathlib import Path
+import re
+import sys
+
+HTML = Path("app/src/main/assets/index.html")
+JS = Path("app/src/main/assets/ultimate.js")
+
+class PageParser(HTMLParser):
+    def __init__(self):
+        super().__init__()
+        self.csp = None
+        self.scripts = []
+    def handle_starttag(self, tag, attrs):
+        attrs = dict(attrs)
+        if tag == "meta" and attrs.get("http-equiv", "").lower() == "content-security-policy":
+            self.csp = attrs.get("content", "")
+        if tag == "script":
+            self.scripts.append((attrs.get("src"), attrs.get("type")))
+
+def fail(message):
+    print("FALHA:", message)
+    sys.exit(1)
+
+page = PageParser()
+page.feed(HTML.read_text(encoding="utf-8"))
+if not page.csp:
+    fail("CSP ausente na página inicial.")
+directives = {}
+for item in page.csp.split(";"):
+    words = item.strip().split()
+    if words:
+        directives[words[0]] = words[1:]
+
+required = {
+    "default-src": ["'none'"],
+    "script-src": ["'self'"],
+    "connect-src": ["'none'"],
+    "object-src": ["'none'"],
+    "base-uri": ["'none'"],
+    "form-action": ["'none'"],
+}
+for name, expected in required.items():
+    if directives.get(name) != expected:
+        fail(f"Diretiva CSP {name} ausente ou permissiva: {directives.get(name)}")
+if "'unsafe-inline'" in directives.get("script-src", []):
+    fail("JavaScript inline está permitido.")
+if not page.scripts or any(not src for src, _ in page.scripts):
+    fail("Foi encontrado script inline ou a página não referencia scripts externos.")
+if page.scripts != [("ultimate.js", None)]:
+    fail(f"Scripts inesperados na página: {page.scripts}")
+
+js = JS.read_text(encoding="utf-8")
+if "AndroidBridge.openNativeLibrary" not in js:
+    fail("A ponte local de abertura da biblioteca não foi encontrada.")
+if re.search(r"https?://|wss?://", js, re.IGNORECASE):
+    fail("O JavaScript local contém destino de rede inesperado.")
+bridge_methods = set(re.findall(r"AndroidBridge\.([A-Za-z_$][\w$]*)", js))
+if bridge_methods != {"openNativeLibrary"}:
+    fail(f"A página usa métodos de ponte não autorizados: {sorted(bridge_methods)}")
+
+print("OK: CSP restritiva, sem JavaScript inline e com script local único.")
+print("OK: JavaScript sem destinos de rede e com apenas openNativeLibrary na ponte.")
