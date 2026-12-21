@@ -41,6 +41,11 @@ required = {
     "object-src": ["'none'"],
     "base-uri": ["'none'"],
     "form-action": ["'none'"],
+    "frame-src": ["'none'"],
+    "child-src": ["'none'"],
+    "worker-src": ["'none'"],
+    "media-src": ["'none'"],
+    "font-src": ["'none'"],
 }
 for name, expected in required.items():
     if directives.get(name) != expected:
