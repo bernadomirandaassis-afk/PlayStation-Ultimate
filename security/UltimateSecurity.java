@@ -81,7 +81,8 @@ public final class UltimateSecurity {
                 // The launcher needs only its packaged document and one local script.
                 // Deny every other subresource, including remote and unexpected file URLs.
                 if (LOCAL_ENTRY.equals(url)
-                        || "file:///android_asset/ultimate.js".equals(url)) {
+                        || "file:///android_asset/ultimate.js".equals(url)
+                        || "file:///android_asset/ultimate.css".equals(url)) {
                     return null;
                 }
                 Log.w(TAG, "Recurso WebView bloqueado pela lista de permissões.");
