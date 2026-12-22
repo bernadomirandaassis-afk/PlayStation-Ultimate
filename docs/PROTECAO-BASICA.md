@@ -1,16 +1,11 @@
 # Proteção básica de arquivos
 
-O PlayStation Ultimate possui uma primeira camada de verificação aplicada aos arquivos encontrados nas pastas de jogos.
+## Estado atual
 
-## O que faz nesta etapa
+O scanner lê arquivos em fluxo, calcula SHA-256 e procura a assinatura de teste EICAR. A barreira de importação bloqueia arquivos com EICAR e também bloqueia todos os demais como **não verificados**. Portanto, atualmente nenhum arquivo é liberado para a biblioteca.
 
-- Lê os arquivos em fluxo, sem carregar uma ISO inteira na memória.
-- Procura a assinatura de teste EICAR, usada para validar a detecção de antivírus.
-- Não adiciona à biblioteca um arquivo que contenha essa assinatura.
-- Se não conseguir ler/verificar um arquivo, não o adiciona à biblioteca nessa varredura.
+## Limites
 
-## Limitações importantes
+EICAR é uma assinatura de teste, não uma base de malware real. O scanner não oferece detecção geral de vírus e ainda não valida a estrutura de imagens ISO/CHD nem inspeciona conteúdo compactado. O hash identifica o conteúdo, mas não prova que ele é seguro.
 
-Esta é uma proteção inicial, não um antivírus completo. A detecção EICAR confirma que o mecanismo de leitura e bloqueio está conectado, mas não significa que ele reconheça vírus reais desconhecidos ou todas as ameaças. Arquivos de jogos também não são executados pelo scanner.
-
-A próxima etapa é compilar e testar no Android virtual, incluindo um arquivo EICAR de teste e um arquivo comum. Só depois dos testes a proteção será considerada validada.
+A importação só poderá ser liberada após integrar e testar uma fonte antimalware confiável e um validador dos formatos realmente suportados, com limites contra arquivos malformados e compactados perigosos. Até lá, o bloqueio preventivo é intencional.
