@@ -23,7 +23,7 @@ document.addEventListener('DOMContentLoaded', () => {
       const coverTitle = document.createElement('strong');
       coverTitle.textContent = game.title;
       const coverYear = document.createElement('small');
-      coverYear.textContent = 'PLAYSTATION 2 • 2005';
+      coverYear.textContent = 'PLAYSTATION 2 • ' + (game.year || 'CLÁSSICO');
       cover.append(coverTitle, coverYear);
 
       const disc = document.createElement('div');
