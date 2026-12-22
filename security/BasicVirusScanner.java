@@ -87,7 +87,7 @@ public final class BasicVirusScanner {
             }
             return new ScanReport(threatDetected ? Result.DETECTED : Result.CLEAN,
                     total, toHex(digest.digest()));
-        } catch (IOException | SecurityException error) {
+        } catch (IOException | RuntimeException error) {
             Log.e(TAG, "Falha ao inspecionar arquivo; bloqueio preventivo.", error);
             return new ScanReport(Result.ERROR, total, null);
         }
