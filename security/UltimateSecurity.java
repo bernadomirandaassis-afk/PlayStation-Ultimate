@@ -191,8 +191,7 @@ public final class UltimateSecurity {
             StringBuilder status = new StringBuilder();
             String line;
             while ((line = reader.readLine()) != null) {
-                status.append(line).append('
-');
+                status.append(line).append('\n');
             }
             boolean traced = TracerPidPolicy.isTraced(status.toString());
             if (traced) {
