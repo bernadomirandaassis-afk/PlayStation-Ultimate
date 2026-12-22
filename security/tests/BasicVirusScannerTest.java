@@ -188,6 +188,22 @@ public final class BasicVirusScannerTest {
                 Uri.parse("content://test/close-error")).result == BasicVirusScanner.Result.ERROR,
                 "falha ao fechar o fluxo não pode ser considerada análise concluída");
 
+        InputStream runtimeCloseFailure = new ByteArrayInputStream(clean) {
+            @Override public void close() {
+                throw new IllegalStateException("falha de runtime simulada ao fechar");
+            }
+        };
+        check(BasicVirusScanner.scanDetailed(resolver(runtimeCloseFailure),
+                Uri.parse("content://test/runtime-close-error")).result == BasicVirusScanner.Result.ERROR,
+                "exceção de runtime ao fechar o fluxo deve falhar fechado");
+        check(ImportSecurityGate.checkBeforeImport(resolver(new ByteArrayInputStream(clean) {
+            @Override public void close() {
+                throw new IllegalStateException("falha de runtime simulada ao fechar");
+            }
+        }), Uri.parse("content://test/runtime-close-error-gate")).decision
+                == ImportSecurityGate.Decision.BLOCK_UNVERIFIED,
+                "gate deve bloquear exceção de runtime ao fechar o fluxo");
+
         check(ImportSecurityGate.checkBeforeImport(deniedResolver, Uri.parse("content://test/denied-gate")).decision
                 == ImportSecurityGate.Decision.BLOCK_UNVERIFIED,
                 "gate deve bloquear provedor que nega permissão");
