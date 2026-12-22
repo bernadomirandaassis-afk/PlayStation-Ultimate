@@ -122,8 +122,7 @@ public final class UltimateSecurity {
             return false;
         }
         if (!audit.debuggableBuild) {
-            String expected = EXPECTED_RELEASE_SIGNER_SHA256.trim().toLowerCase(Locale.ROOT);
-            if (expected.length() != 64 || !expected.equals(audit.signerSha256)) {
+            if (!ReleaseSignerPolicy.matches(EXPECTED_RELEASE_SIGNER_SHA256, audit.signerSha256)) {
                 Log.e(TAG, "Acesso bloqueado: certificado oficial de lançamento não configurado ou divergente.");
                 return false;
             }
