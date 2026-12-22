@@ -123,8 +123,8 @@ if "Acesso bloqueado: depurador ou rastreamento detectado em build release." not
 
 if "Não foi possível consultar TracerPid; bloqueio preventivo." not in security_source:
     fail("Falha ao consultar TracerPid não está configurada para bloquear preventivamente.")
-if "TracerPid ausente; integridade não pode ser confirmada." not in security_source:
-    fail("A ausência do campo TracerPid não é tratada como falha de integridade.")
+if "TracerPidPolicy.isTraced(status.toString())" not in security_source:
+    fail("A leitura de TracerPid não usa a política fail-closed testada.")
 
 print("OK: controles WebView, auditoria de execução e bloqueio fail-closed de builds release verificados.")
 
