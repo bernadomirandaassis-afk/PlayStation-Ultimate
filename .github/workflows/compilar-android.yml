@@ -53,6 +53,7 @@ jobs:
             security/tests/android/util/Log.java \
             security/BasicVirusScanner.java \
             security/ImportSecurityGate.java \
+            security/Ps2DiscImageValidator.java \
             security/TracerPidPolicy.java \
             security/ReleaseSignerPolicy.java \
             security/tests/BasicVirusScannerTest.java \
@@ -106,6 +107,7 @@ jobs:
           cp app/src/main/assets/games.js Play-source/build_android/src/main/assets/games.js
           cp security/BasicVirusScanner.java Play-source/Source/ui_android/java/com/virtualapplications/play/BasicVirusScanner.java
           cp security/ImportSecurityGate.java Play-source/Source/ui_android/java/com/virtualapplications/play/ImportSecurityGate.java
+          cp security/Ps2DiscImageValidator.java Play-source/Source/ui_android/java/com/virtualapplications/play/Ps2DiscImageValidator.java
           cp security/UltimateSecurity.java Play-source/Source/ui_android/java/com/virtualapplications/play/UltimateSecurity.java
           cp security/TracerPidPolicy.java Play-source/Source/ui_android/java/com/virtualapplications/play/TracerPidPolicy.java
           cp security/ReleaseSignerPolicy.java Play-source/Source/ui_android/java/com/virtualapplications/play/ReleaseSignerPolicy.java
@@ -350,6 +352,8 @@ jobs:
           grep -q 'NativeInterop.createVirtualMachine()' "$BASE/MainActivity.java"
           grep -q 'NativeInterop.setupGsHandler' "$BASE/EmulatorActivity.java"
           grep -q 'ImportSecurityGate.checkBeforeImport(getContentResolver(), fileDoc.getUri())' "$BASE/MainActivity.java"
+          grep -q 'class Ps2DiscImageValidator' "$BASE/Ps2DiscImageValidator.java"
+          grep -q 'VALID_ISO9660' "$BASE/Ps2DiscImageValidator.java"
           grep -q 'ImportSecurityGate.GateReport' "$BASE/MainActivity.java"
           grep -q 'Decision.BLOCK_UNVERIFIED' "$BASE/ImportSecurityGate.java"
           grep -q 'Decision.BLOCK_THREAT' "$BASE/ImportSecurityGate.java"
