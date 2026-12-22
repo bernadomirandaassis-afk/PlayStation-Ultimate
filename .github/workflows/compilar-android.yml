@@ -53,6 +53,7 @@ jobs:
             security/tests/android/util/Log.java \
             security/BasicVirusScanner.java \
             security/ImportSecurityGate.java \
+            security/Ps2DiscImageValidator.java \
             security/TracerPidPolicy.java \
             security/ReleaseSignerPolicy.java \
             security/tests/BasicVirusScannerTest.java \
@@ -103,8 +104,10 @@ jobs:
           cp app/src/main/assets/index.html Play-source/build_android/src/main/assets/ultimate.html
           cp app/src/main/assets/ultimate.js Play-source/build_android/src/main/assets/ultimate.js
           cp app/src/main/assets/ultimate.css Play-source/build_android/src/main/assets/ultimate.css
+          cp app/src/main/assets/games.js Play-source/build_android/src/main/assets/games.js
           cp security/BasicVirusScanner.java Play-source/Source/ui_android/java/com/virtualapplications/play/BasicVirusScanner.java
           cp security/ImportSecurityGate.java Play-source/Source/ui_android/java/com/virtualapplications/play/ImportSecurityGate.java
+          cp security/Ps2DiscImageValidator.java Play-source/Source/ui_android/java/com/virtualapplications/play/Ps2DiscImageValidator.java
           cp security/UltimateSecurity.java Play-source/Source/ui_android/java/com/virtualapplications/play/UltimateSecurity.java
           cp security/TracerPidPolicy.java Play-source/Source/ui_android/java/com/virtualapplications/play/TracerPidPolicy.java
           cp security/ReleaseSignerPolicy.java Play-source/Source/ui_android/java/com/virtualapplications/play/ReleaseSignerPolicy.java
@@ -314,6 +317,7 @@ jobs:
           grep -q 'assets/ultimate.html' /tmp/apk-files.txt
           grep -q 'assets/ultimate.js' /tmp/apk-files.txt
           grep -q 'assets/ultimate.css' /tmp/apk-files.txt
+          grep -q 'assets/games.js' /tmp/apk-files.txt
           grep -q 'lib/arm64-v8a/libPlay.so' /tmp/apk-files.txt
           grep -q 'lib/armeabi-v7a/libPlay.so' /tmp/apk-files.txt
           grep -q 'classes.dex' /tmp/apk-files.txt
@@ -348,6 +352,8 @@ jobs:
           grep -q 'NativeInterop.createVirtualMachine()' "$BASE/MainActivity.java"
           grep -q 'NativeInterop.setupGsHandler' "$BASE/EmulatorActivity.java"
           grep -q 'ImportSecurityGate.checkBeforeImport(getContentResolver(), fileDoc.getUri())' "$BASE/MainActivity.java"
+          grep -q 'class Ps2DiscImageValidator' "$BASE/Ps2DiscImageValidator.java"
+          grep -q 'VALID_ISO9660' "$BASE/Ps2DiscImageValidator.java"
           grep -q 'ImportSecurityGate.GateReport' "$BASE/MainActivity.java"
           grep -q 'Decision.BLOCK_UNVERIFIED' "$BASE/ImportSecurityGate.java"
           grep -q 'Decision.BLOCK_THREAT' "$BASE/ImportSecurityGate.java"
@@ -374,6 +380,8 @@ jobs:
           grep -q 'new SurfaceCallback' "$BASE/EmulatorActivity.java"
           grep -q 'ultimate.js' app/src/main/assets/index.html
           grep -q 'ultimate.css' app/src/main/assets/index.html
+          grep -q 'games.js' app/src/main/assets/index.html
+          grep -q 'nfs-most-wanted-2005' app/src/main/assets/games.js
           grep -q "style-src 'self'" app/src/main/assets/index.html
           ! grep -q "style-src 'unsafe-inline'" app/src/main/assets/index.html
           grep -q 'AndroidBridge.openNativeLibrary' app/src/main/assets/ultimate.js

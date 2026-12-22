@@ -14,6 +14,24 @@ public final class BasicVirusScannerTest {
     private static ContentResolver resolver(InputStream stream) {
         return new ContentResolver() { public InputStream openInputStream(Uri uri) { return stream; } };
     }
+    private static ContentResolver resolverForBytes(byte[] bytes) {
+        return new ContentResolver() {
+            public InputStream openInputStream(Uri uri) {
+                return new ByteArrayInputStream(bytes);
+            }
+        };
+    }
+    private static byte[] validIsoImage() {
+        byte[] image = new byte[17 * 2048];
+        int pvd = 16 * 2048;
+        image[pvd] = 1;
+        System.arraycopy("CD001".getBytes(StandardCharsets.US_ASCII), 0, image, pvd + 1, 5);
+        image[pvd + 6] = 1;
+        image[pvd + 80] = 17;
+        image[pvd + 128] = 0;
+        image[pvd + 129] = 8;
+        return image;
+    }
     private static void check(boolean condition, String message) {
         if (!condition) throw new AssertionError(message);
     }
@@ -166,8 +184,21 @@ public final class BasicVirusScannerTest {
                 Uri.parse("content://test/null-stream-gate")).decision == ImportSecurityGate.Decision.BLOCK_UNVERIFIED,
                 "gate deve bloquear provedor que não entrega fluxo");
 
-        check(ImportSecurityGate.checkBeforeImport(resolver(new ByteArrayInputStream(clean)), Uri.parse("content://test/allow")).decision == ImportSecurityGate.Decision.BLOCK_UNVERIFIED, "arquivo sem EICAR ainda deve ser bloqueado enquanto não houver antimalware geral e validação de formato");
-        check(ImportSecurityGate.checkBeforeImport(resolver(new ByteArrayInputStream(EICAR)), Uri.parse("content://test/block")).decision == ImportSecurityGate.Decision.BLOCK_THREAT, "gate deve bloquear ameaça detectada");
+        check(ImportSecurityGate.checkBeforeImport(resolverForBytes(clean), Uri.parse("content://test/not-iso")).decision == ImportSecurityGate.Decision.BLOCK_UNVERIFIED,
+                "arquivo sem assinatura EICAR, mas que não é ISO-9660, deve ser bloqueado");
+        byte[] validIso = validIsoImage();
+        check(Ps2DiscImageValidator.validate(resolverForBytes(validIso), Uri.parse("content://test/valid-iso"))
+                == Ps2DiscImageValidator.Result.VALID_ISO9660, "ISO-9660 estruturalmente válido deve ser reconhecido");
+        check(ImportSecurityGate.checkBeforeImport(resolverForBytes(validIso), Uri.parse("content://test/allow-iso")).decision
+                == ImportSecurityGate.Decision.ALLOW, "ISO-9660 estruturalmente válido sem EICAR deve passar pela barreira básica");
+        byte[] badIso = validIso.clone();
+        badIso[16 * 2048 + 1] = 'X';
+        check(Ps2DiscImageValidator.validate(resolverForBytes(badIso), Uri.parse("content://test/bad-iso"))
+                == Ps2DiscImageValidator.Result.INVALID_OR_UNSUPPORTED, "descritor ISO inválido deve ser recusado");
+        byte[] isoWithEicar = Arrays.copyOf(validIso, validIso.length + EICAR.length);
+        System.arraycopy(EICAR, 0, isoWithEicar, validIso.length, EICAR.length);
+        check(ImportSecurityGate.checkBeforeImport(resolverForBytes(isoWithEicar), Uri.parse("content://test/block"))
+                .decision == ImportSecurityGate.Decision.BLOCK_THREAT, "gate deve bloquear EICAR mesmo dentro de uma ISO");
         check(ImportSecurityGate.checkBeforeImport(null, Uri.parse("content://test/unverified")).decision == ImportSecurityGate.Decision.BLOCK_UNVERIFIED, "gate deve bloquear análise não verificada");
         System.out.println("OK: testes do scanner e da barreira de importação passaram.");
     }

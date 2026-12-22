@@ -5,13 +5,12 @@ import android.net.Uri;
 import android.util.Log;
 
 /**
- * Mandatory fail-closed gate before a selected file enters the app library.
+ * Import gate for PS2 disc images.
  *
- * The current scanner only recognizes the EICAR test signature and computes
- * a hash; it does not provide general malware detection or validate supported
- * disc-image formats. Therefore a scan result of CLEAN is not sufficient to
- * authorize import. Imports remain blocked until a real, verified malware
- * engine and disc-format validator are integrated and tested.
+ * The scanner detects the EICAR test signature and computes SHA-256; it is
+ * not a general antivirus engine. The format validator checks a raw ISO-9660
+ * primary volume descriptor. Passing these checks does not prove a file is
+ * malware-free, so the UI must not describe this as a full antivirus scan.
  */
 public final class ImportSecurityGate {
     private static final String TAG = "UltimateImportGate";
@@ -20,9 +19,12 @@ public final class ImportSecurityGate {
     public static final class GateReport {
         public final Decision decision;
         public final BasicVirusScanner.ScanReport scan;
-        private GateReport(Decision decision, BasicVirusScanner.ScanReport scan) {
+        public final Ps2DiscImageValidator.Result format;
+        private GateReport(Decision decision, BasicVirusScanner.ScanReport scan,
+                           Ps2DiscImageValidator.Result format) {
             this.decision = decision;
             this.scan = scan;
+            this.format = format;
         }
     }
 
@@ -31,18 +33,31 @@ public final class ImportSecurityGate {
     public static GateReport checkBeforeImport(ContentResolver resolver, Uri uri) {
         if (resolver == null || uri == null) {
             Log.e(TAG, "Importação bloqueada: arquivo ou acesso inválido.");
-            return new GateReport(Decision.BLOCK_UNVERIFIED, null);
+            return new GateReport(Decision.BLOCK_UNVERIFIED, null,
+                    Ps2DiscImageValidator.Result.ERROR);
         }
+
         BasicVirusScanner.ScanReport report = BasicVirusScanner.scanDetailed(resolver, uri);
         if (report.result == BasicVirusScanner.Result.DETECTED) {
-            Log.e(TAG, "Importação bloqueada: assinatura de ameaça de teste detectada.");
-            return new GateReport(Decision.BLOCK_THREAT, report);
+            Log.e(TAG, "Importação bloqueada: assinatura de teste EICAR detectada.");
+            return new GateReport(Decision.BLOCK_THREAT, report,
+                    Ps2DiscImageValidator.Result.INVALID_OR_UNSUPPORTED);
         }
-        if (report.result == BasicVirusScanner.Result.CLEAN) {
-            Log.w(TAG, "Importação bloqueada: EICAR não foi encontrado, mas não existe análise antimalware geral nem validação de formato.");
-            return new GateReport(Decision.BLOCK_UNVERIFIED, report);
+        if (report.result != BasicVirusScanner.Result.CLEAN) {
+            Log.w(TAG, "Importação bloqueada: análise incompleta (" + report.result + ").");
+            return new GateReport(Decision.BLOCK_UNVERIFIED, report,
+                    Ps2DiscImageValidator.Result.ERROR);
         }
-        Log.w(TAG, "Importação bloqueada: análise incompleta (" + report.result + ").");
-        return new GateReport(Decision.BLOCK_UNVERIFIED, report);
+
+        Ps2DiscImageValidator.Result format =
+                Ps2DiscImageValidator.validate(resolver, uri);
+        if (format != Ps2DiscImageValidator.Result.VALID_ISO9660) {
+            Log.w(TAG, "Importação bloqueada: arquivo não passou na validação estrutural ISO-9660 (" + format + ").");
+            return new GateReport(Decision.BLOCK_UNVERIFIED, report, format);
+        }
+
+        Log.i(TAG, "Imagem ISO-9660 validada estruturalmente; SHA-256=" + report.sha256
+                + ". Observação: esta verificação não é um antivírus geral.");
+        return new GateReport(Decision.ALLOW, report, format);
     }
 }
