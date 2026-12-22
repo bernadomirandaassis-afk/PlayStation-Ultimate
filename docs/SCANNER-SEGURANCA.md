@@ -4,7 +4,7 @@
 
 O scanner atual (`security/BasicVirusScanner.java`) faz uma leitura em fluxo do arquivo selecionado, calcula SHA-256 e procura a assinatura de teste EICAR. Ele limita a leitura a 64 GiB e retorna estados distintos para arquivo aprovado pelas verificações atuais, ameaça de teste detectada, erro de leitura e arquivo acima do limite.
 
-A barreira `ImportSecurityGate` bloqueia ameaças detectadas e qualquer análise incompleta. Ela só permite a importação quando o scanner termina sem erro.
+A barreira `ImportSecurityGate` bloqueia ameaças detectadas, erros e também arquivos que não contenham EICAR. Mesmo quando o scanner retorna `CLEAN`, a importação permanece bloqueada (`BLOCK_UNVERIFIED`), porque ainda não existe antimalware geral nem validador de estrutura dos formatos de disco.
 
 ## Limite importante
 
@@ -16,6 +16,10 @@ A assinatura EICAR é um arquivo de teste, não uma base de malware real. Portan
 - cobertura comprovada contra famílias de malware.
 
 O SHA-256 identifica o conteúdo analisado, mas sozinho não determina se um arquivo é malicioso.
+
+## Estado atual da importação
+
+**Todas as importações estão bloqueadas preventivamente.** A decisão `ALLOW` não é emitida pelo gate atual. Isso evita tratar a ausência da assinatura EICAR como prova de segurança.
 
 ## Próximas etapas para ampliar a proteção
 
