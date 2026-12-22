@@ -71,7 +71,7 @@ jobs:
           settings = Path("settings.gradle")
           source = settings.read_text(encoding="utf-8")
           if "pluginManagement {" not in source:
-              source = "pluginManagement { repositories { " + mirror + "; gradlePluginPortal() } }\\n" + source
+              source = "pluginManagement { repositories { " + mirror + "; gradlePluginPortal() } }\n" + source
           elif "maven-central.storage-download.googleapis.com" not in source:
               source = source.replace("repositories {", "repositories { " + mirror, 1)
           settings.write_text(source, encoding="utf-8")
