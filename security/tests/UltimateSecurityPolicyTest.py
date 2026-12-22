@@ -87,7 +87,7 @@ if "WebResourceResponse" not in security_source or "403" not in security_source:
     fail("Recursos fora da lista de permissões não são bloqueados explicitamente.")
 
 print("OK: JavaScript sem destinos de rede e com apenas openNativeLibrary na ponte.")
-print("OK: WebView permite somente o documento e o script locais esperados.")
+print("OK: WebView permite somente o documento, o script e a folha de estilos locais esperados.")
 
 required_security_controls = [
     "setAllowContentAccess(false)",
