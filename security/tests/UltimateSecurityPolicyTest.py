@@ -116,6 +116,11 @@ if 'private static final String EXPECTED_RELEASE_SIGNER_SHA256 = "";' not in sec
 if "if (!audit.debuggableBuild)" not in security_source:
     fail("Builds não depuráveis não estão sujeitas à validação do certificado oficial.")
 
+if "if (audit.debuggerAttached || audit.tracedProcess)" not in security_source:
+    fail("Builds release não bloqueiam depurador ou processo rastreado.")
+if "Acesso bloqueado: depurador ou rastreamento detectado em build release." not in security_source:
+    fail("Ausente o bloqueio explícito de depuração em builds release.")
+
 print("OK: controles WebView, auditoria de execução e bloqueio fail-closed de builds release verificados.")
 
 
