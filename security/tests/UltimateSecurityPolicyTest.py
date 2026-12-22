@@ -57,7 +57,7 @@ if "'unsafe-inline'" in directives.get("script-src", []):
     fail("JavaScript inline está permitido.")
 if not page.scripts or any(not src for src, _ in page.scripts):
     fail("Foi encontrado script inline ou a página não referencia scripts externos.")
-if page.scripts != [("ultimate.js", None)]:
+if page.scripts != [("games.js", None), ("ultimate.js", None)]:
     fail(f"Scripts inesperados na página: {page.scripts}")
 
 links = re.findall(r'<link\b[^>]*rel=["\']stylesheet["\'][^>]*href=["\']([^"\']+)["\']', HTML.read_text(encoding="utf-8"), re.IGNORECASE)
@@ -81,7 +81,7 @@ if '"file:///android_asset/ultimate.css".equals(url)' not in security_source:
     fail("A folha de estilos local não está na lista de permissões da WebView.")
 if "shouldInterceptRequest" not in security_source:
     fail("A WebView não possui filtro explícito de sub-recursos.")
-if '"file:///android_asset/ultimate.js".equals(url)' not in security_source:
+if '"file:///android_asset/games.js".equals(url)' not in security_source:\n    fail("O catálogo local autorizado não está na lista de permissões.")\nif '"file:///android_asset/ultimate.js".equals(url)' not in security_source:
     fail("O script local autorizado não está na lista de permissões.")
 if "WebResourceResponse" not in security_source or "403" not in security_source:
     fail("Recursos fora da lista de permissões não são bloqueados explicitamente.")
