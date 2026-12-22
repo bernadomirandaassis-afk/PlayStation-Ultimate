@@ -25,7 +25,7 @@ public final class BasicVirusScannerTest {
     public static void main(String[] args) throws Exception {
         byte[] clean = "arquivo de jogo seguro para teste".getBytes(StandardCharsets.UTF_8);
         BasicVirusScanner.ScanReport cleanReport = BasicVirusScanner.scanDetailed(resolver(new ByteArrayInputStream(clean)), Uri.parse("content://test/clean"));
-        check(cleanReport.result == BasicVirusScanner.Result.CLEAN, "arquivo limpo deve passar");
+        check(cleanReport.result == BasicVirusScanner.Result.CLEAN, "scanner não encontrou a assinatura EICAR de teste");
         check(cleanReport.bytesScanned == clean.length, "contagem de bytes incorreta");
         check(hex(MessageDigest.getInstance("SHA-256").digest(clean)).equals(cleanReport.sha256), "SHA-256 incorreto");
 
