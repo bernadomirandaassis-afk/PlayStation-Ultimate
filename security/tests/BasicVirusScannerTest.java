@@ -143,6 +143,19 @@ public final class BasicVirusScannerTest {
                 == BasicVirusScanner.Result.ERROR,
                 "permissão negada pelo provedor deve falhar fechado");
 
+        ContentResolver runtimeFailureResolver = new ContentResolver() {
+            @Override public InputStream openInputStream(Uri uri) {
+                throw new IllegalStateException("falha de runtime simulada do provedor");
+            }
+        };
+        check(BasicVirusScanner.scanDetailed(runtimeFailureResolver,
+                Uri.parse("content://test/runtime-provider-error")).result == BasicVirusScanner.Result.ERROR,
+                "exceção de runtime do provedor deve falhar fechado");
+        check(ImportSecurityGate.checkBeforeImport(runtimeFailureResolver,
+                Uri.parse("content://test/runtime-provider-error-gate")).decision
+                == ImportSecurityGate.Decision.BLOCK_UNVERIFIED,
+                "gate deve bloquear exceção de runtime do provedor");
+
         ContentResolver nullStreamResolver = new ContentResolver() {
             @Override public InputStream openInputStream(Uri uri) { return null; }
         };
