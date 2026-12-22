@@ -6,6 +6,21 @@ import xml.etree.ElementTree as ET
 
 MANIFEST = Path("Play-source/build_android/src/main/AndroidManifest.xml")
 ANDROID = "{http://schemas.android.com/apk/res/android}"
+DENIED_PERMISSIONS = {
+    "android.permission.MANAGE_EXTERNAL_STORAGE",
+    "android.permission.REQUEST_INSTALL_PACKAGES",
+    "android.permission.REQUEST_DELETE_PACKAGES",
+    "android.permission.SYSTEM_ALERT_WINDOW",
+    "android.permission.PACKAGE_USAGE_STATS",
+    "android.permission.READ_LOGS",
+    "android.permission.WRITE_SETTINGS",
+    "android.permission.QUERY_ALL_PACKAGES",
+    "android.permission.MOUNT_UNMOUNT_FILESYSTEMS",
+}
+SENSITIVE_PREFIXES = (
+    "android.permission.BIND_ACCESSIBILITY_SERVICE",
+    "android.permission.BIND_DEVICE_ADMIN",
+)
 
 def fail(message):
     print("FALHA:", message)
@@ -27,6 +42,24 @@ if app.get(ANDROID + "allowBackup") != "false":
     fail("Backup automático dos dados do aplicativo precisa estar desativado.")
 if app.get(ANDROID + "usesCleartextTraffic") != "false":
     fail("Tráfego HTTP sem TLS precisa estar desativado.")
+if app.get(ANDROID + "testOnly", "false").lower() == "true":
+    fail("O manifesto não pode marcar o aplicativo como TEST_ONLY.")
+if app.get(ANDROID + "debuggable", "false").lower() == "true":
+    fail("O manifesto não pode habilitar depuração explicitamente.")
+
+permissions = set()
+for node in root:
+    if node.tag in ("uses-permission", "uses-permission-sdk-23", "uses-permission-sdk-m"):
+        name = node.get(ANDROID + "name")
+        if name:
+            permissions.add(name)
+
+denied = sorted(permissions & DENIED_PERMISSIONS)
+sensitive = sorted(name for name in permissions if any(name.startswith(prefix) for prefix in SENSITIVE_PREFIXES))
+if denied:
+    fail("Permissões de alto risco não autorizadas: " + ", ".join(denied))
+if sensitive:
+    fail("Permissões de serviço privilegiado não autorizadas: " + ", ".join(sensitive))
 
 launchers = []
 for component in list(app):
@@ -48,5 +81,8 @@ if launchers[0][1] != "true":
     fail("A atividade launcher precisa estar explicitamente exportada para o sistema Android.")
 
 print("OK: backup desativado e tráfego HTTP sem TLS bloqueado.")
+print("OK: manifesto não habilita explicitamente depuração ou TEST_ONLY.")
+print("OK: nenhuma permissão de alto risco da lista de bloqueio foi declarada.")
+print("Permissões declaradas para revisão: " + (", ".join(sorted(permissions)) if permissions else "(nenhuma)"))
 print("OK: componentes com intent-filter declaram android:exported.")
 print("OK: existe exatamente uma atividade launcher principal.")
