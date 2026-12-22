@@ -186,17 +186,26 @@ public final class UltimateSecurity {
     }
 
     private static boolean readTracerPid() {
+        // Fail closed: an unreadable or malformed process status cannot be
+        // treated as proof that no tracer is attached.
         try (BufferedReader reader = new BufferedReader(new FileReader("/proc/self/status"))) {
             String line;
             while ((line = reader.readLine()) != null) {
                 if (line.startsWith("TracerPid:")) {
-                    return Integer.parseInt(line.substring("TracerPid:".length()).trim()) != 0;
+                    try {
+                        return Integer.parseInt(line.substring("TracerPid:".length()).trim()) != 0;
+                    } catch (NumberFormatException error) {
+                        Log.e(TAG, "TracerPid inválido; integridade não pode ser confirmada.");
+                        return true;
+                    }
                 }
             }
+            Log.e(TAG, "TracerPid ausente; integridade não pode ser confirmada.");
+            return true;
         } catch (Exception error) {
-            Log.w(TAG, "Não foi possível consultar TracerPid neste dispositivo.");
+            Log.e(TAG, "Não foi possível consultar TracerPid; bloqueio preventivo.", error);
+            return true;
         }
-        return false;
     }
 
     private static String sha256(byte[] data) throws Exception {
