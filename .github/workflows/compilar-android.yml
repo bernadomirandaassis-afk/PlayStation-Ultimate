@@ -53,8 +53,11 @@ jobs:
             security/tests/android/util/Log.java \
             security/BasicVirusScanner.java \
             security/ImportSecurityGate.java \
-            security/tests/BasicVirusScannerTest.java
+            security/TracerPidPolicy.java \
+            security/tests/BasicVirusScannerTest.java \
+            security/tests/TracerPidPolicyTest.java
           java -cp /tmp/ultimate-security-tests com.virtualapplications.play.BasicVirusScannerTest
+          java -cp /tmp/ultimate-security-tests com.virtualapplications.play.TracerPidPolicyTest
 
       - name: Testar política de segurança da interface WebView
         run: python3 security/tests/UltimateSecurityPolicyTest.py
@@ -100,6 +103,7 @@ jobs:
           cp security/BasicVirusScanner.java Play-source/Source/ui_android/java/com/virtualapplications/play/BasicVirusScanner.java
           cp security/ImportSecurityGate.java Play-source/Source/ui_android/java/com/virtualapplications/play/ImportSecurityGate.java
           cp security/UltimateSecurity.java Play-source/Source/ui_android/java/com/virtualapplications/play/UltimateSecurity.java
+          cp security/TracerPidPolicy.java Play-source/Source/ui_android/java/com/virtualapplications/play/TracerPidPolicy.java
           cat > Play-source/Source/ui_android/java/com/virtualapplications/play/UltimateLauncherActivity.java <<'EOF'
           package com.virtualapplications.play;
 
