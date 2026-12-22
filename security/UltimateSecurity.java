@@ -23,8 +23,7 @@ import java.util.Locale;
 public final class UltimateSecurity {
     private static final String TAG = "UltimateSecurity";
     private static final String LOCAL_ENTRY = "file:///android_asset/ultimate.html";
-    // Must be set to the SHA-256 of the official release certificate before
-    // publishing a non-debuggable build. Never use the debug certificate here.
+    // Configure with the SHA-256 of the official release certificate before publishing.
     private static final String EXPECTED_RELEASE_SIGNER_SHA256 = "";
 
     public static final class RuntimeAudit {
@@ -80,8 +79,6 @@ public final class UltimateSecurity {
             public android.webkit.WebResourceResponse shouldInterceptRequest(
                     WebView view, WebResourceRequest request) {
                 String url = request.getUrl().toString();
-                // The launcher needs only its packaged document and one local script.
-                // Deny every other subresource, including remote and unexpected file URLs.
                 if (LOCAL_ENTRY.equals(url)
                         || "file:///android_asset/ultimate.js".equals(url)
                         || "file:///android_asset/ultimate.css".equals(url)) {
@@ -117,11 +114,7 @@ public final class UltimateSecurity {
         }
     }
 
-    /**
-     * Fails closed before entering the native library if Android cannot confirm
-     * that the installed package has a signing certificate. Debugger/root-like
-     * indicators are recorded separately and are not treated as proof of attack.
-     */
+    /** Blocks native startup when package integrity cannot be established. */
     public static boolean isNativeLaunchAllowed(Context context) {
         RuntimeAudit audit = auditRuntime(context);
         if (audit.hasCriticalIntegrityFailure()) {
@@ -134,9 +127,14 @@ public final class UltimateSecurity {
                 Log.e(TAG, "Acesso bloqueado: certificado oficial de lançamento não configurado ou divergente.");
                 return false;
             }
+            // Debuggers and ptrace are tolerated in debug builds, but block release startup.
+            if (audit.debuggerAttached || audit.tracedProcess) {
+                Log.e(TAG, "Acesso bloqueado: depurador ou rastreamento detectado em build release.");
+                return false;
+            }
         }
         if (audit.hasDebuggingIndicators()) {
-            Log.w(TAG, "Indicadores de depuração registrados; não são, isoladamente, prova de adulteração.");
+            Log.w(TAG, "Indicadores de depuração registrados na auditoria.");
         }
         return true;
     }
@@ -168,7 +166,7 @@ public final class UltimateSecurity {
                 signerPresent = true;
                 signerSha256 = sha256(signers[0].toByteArray());
                 Log.i(TAG, "Certificado de assinatura presente; SHA-256=" + signerSha256);
-                } else if (signers != null && signers.length > 1) {
+            } else if (signers != null && signers.length > 1) {
                 Log.e(TAG, "Pacote apresenta múltiplos signatários atuais; integridade recusada.");
             } else {
                 Log.e(TAG, "ALERTA: assinatura do pacote ausente ou não verificável.");
