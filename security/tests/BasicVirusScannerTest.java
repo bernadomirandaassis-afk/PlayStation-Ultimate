@@ -156,6 +156,22 @@ public final class BasicVirusScannerTest {
                 == ImportSecurityGate.Decision.BLOCK_UNVERIFIED,
                 "gate deve bloquear exceção de runtime do provedor");
 
+        InputStream runtimeReadFailure = new InputStream() {
+            @Override public int read() {
+                throw new IllegalStateException("falha de runtime simulada durante leitura");
+            }
+            @Override public int read(byte[] bytes, int offset, int length) {
+                throw new IllegalStateException("falha de runtime simulada durante leitura em bloco");
+            }
+        };
+        check(BasicVirusScanner.scanDetailed(resolver(runtimeReadFailure),
+                Uri.parse("content://test/runtime-read-error")).result == BasicVirusScanner.Result.ERROR,
+                "exceção de runtime durante leitura deve falhar fechado");
+        check(ImportSecurityGate.checkBeforeImport(resolver(runtimeReadFailure),
+                Uri.parse("content://test/runtime-read-error-gate")).decision
+                == ImportSecurityGate.Decision.BLOCK_UNVERIFIED,
+                "gate deve bloquear exceção de runtime durante leitura");
+
         ContentResolver nullStreamResolver = new ContentResolver() {
             @Override public InputStream openInputStream(Uri uri) { return null; }
         };
