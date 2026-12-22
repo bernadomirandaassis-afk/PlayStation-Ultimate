@@ -34,7 +34,7 @@ jobs:
           git checkout FETCH_HEAD
 
       - name: Preparar Java
-        uses: actions/setup-java@v4
+        uses: actions/setup-java@v5
         with:
           distribution: temurin
           java-version: "17"
@@ -67,18 +67,23 @@ jobs:
         run: |
           python3 - <<'PY'
           from pathlib import Path
-          p = Path("settings.gradle")
-          source = p.read_text(encoding="utf-8")
-          if "maven-central.storage-download.googleapis.com" not in source:
-              block = """pluginManagement {
-              repositories {
-                  maven { url = uri(\"https://maven-central.storage-download.googleapis.com/maven2\") }
-                  gradlePluginPortal()
-              }
-          }
-          """
-              p.write_text(block + source, encoding="utf-8")
-          print("OK: espelho Maven Central com HTTPS configurado antes do portal Gradle.")
+          mirror = 'maven { url = uri("https://maven-central.storage-download.googleapis.com/maven2") }'
+          settings = Path("settings.gradle")
+          source = settings.read_text(encoding="utf-8")
+          if "pluginManagement {" not in source:
+              source = "pluginManagement { repositories { " + mirror + "; gradlePluginPortal() } }\\n" + source
+          elif "maven-central.storage-download.googleapis.com" not in source:
+              source = source.replace("repositories {", "repositories { " + mirror, 1)
+          settings.write_text(source, encoding="utf-8")
+          changed = 0
+          for path in Path(".").rglob("*"):
+              if path.is_file() and path.name.endswith((".gradle", ".gradle.kts")):
+                  text = path.read_text(encoding="utf-8")
+                  updated = text.replace("mavenCentral()", mirror)
+                  if updated != text:
+                      path.write_text(updated, encoding="utf-8")
+                      changed += 1
+          print(f"OK: mirror Maven Central aplicado a settings e {changed} arquivo(s) Gradle.")
           PY
 
       - name: Instalar SDK, NDK e CMake exigidos pelo projeto
