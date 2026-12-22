@@ -80,7 +80,8 @@ public final class UltimateSecurity {
                     WebView view, WebResourceRequest request) {
                 String url = request.getUrl().toString();
                 if (LOCAL_ENTRY.equals(url)
-                        || "file:///android_asset/games.js".equals(url)\n                        || "file:///android_asset/ultimate.js".equals(url)
+                        || "file:///android_asset/games.js".equals(url)
+                        || "file:///android_asset/ultimate.js".equals(url)
                         || "file:///android_asset/ultimate.css".equals(url)) {
                     return null;
                 }
@@ -190,7 +191,8 @@ public final class UltimateSecurity {
             StringBuilder status = new StringBuilder();
             String line;
             while ((line = reader.readLine()) != null) {
-                status.append(line).append('\n');
+                status.append(line).append('
+');
             }
             boolean traced = TracerPidPolicy.isTraced(status.toString());
             if (traced) {
