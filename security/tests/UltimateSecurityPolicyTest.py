@@ -121,6 +121,11 @@ if "if (audit.debuggerAttached || audit.tracedProcess)" not in security_source:
 if "Acesso bloqueado: depurador ou rastreamento detectado em build release." not in security_source:
     fail("Ausente o bloqueio explícito de depuração em builds release.")
 
+if "Não foi possível consultar TracerPid; bloqueio preventivo." not in security_source:
+    fail("Falha ao consultar TracerPid não está configurada para bloquear preventivamente.")
+if "TracerPid ausente; integridade não pode ser confirmada." not in security_source:
+    fail("A ausência do campo TracerPid não é tratada como falha de integridade.")
+
 print("OK: controles WebView, auditoria de execução e bloqueio fail-closed de builds release verificados.")
 
 
