@@ -166,7 +166,7 @@ public final class BasicVirusScannerTest {
                 Uri.parse("content://test/null-stream-gate")).decision == ImportSecurityGate.Decision.BLOCK_UNVERIFIED,
                 "gate deve bloquear provedor que não entrega fluxo");
 
-        check(ImportSecurityGate.checkBeforeImport(resolver(new ByteArrayInputStream(clean)), Uri.parse("content://test/allow")).decision == ImportSecurityGate.Decision.ALLOW, "gate deve permitir somente arquivo aprovado");
+        check(ImportSecurityGate.checkBeforeImport(resolver(new ByteArrayInputStream(clean)), Uri.parse("content://test/allow")).decision == ImportSecurityGate.Decision.BLOCK_UNVERIFIED, "arquivo sem EICAR ainda deve ser bloqueado enquanto não houver antimalware geral e validação de formato");
         check(ImportSecurityGate.checkBeforeImport(resolver(new ByteArrayInputStream(EICAR)), Uri.parse("content://test/block")).decision == ImportSecurityGate.Decision.BLOCK_THREAT, "gate deve bloquear ameaça detectada");
         check(ImportSecurityGate.checkBeforeImport(null, Uri.parse("content://test/unverified")).decision == ImportSecurityGate.Decision.BLOCK_UNVERIFIED, "gate deve bloquear análise não verificada");
         System.out.println("OK: testes do scanner e da barreira de importação passaram.");
