@@ -100,7 +100,7 @@ required_security_controls = [
     "setSafeBrowsingEnabled(true)",
     "setDownloadListener",
     "EXPECTED_RELEASE_SIGNER_SHA256",
-    'expected.length() != 64 || !expected.equals(audit.signerSha256)',
+    "ReleaseSignerPolicy.matches(EXPECTED_RELEASE_SIGNER_SHA256, audit.signerSha256)",
     "Debug.isDebuggerConnected()",
     "readTracerPid()",
     "signers.length == 1",
